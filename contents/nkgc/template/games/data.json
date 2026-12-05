@@ -7,9 +7,9 @@
 		{"id": "nokotobe", "title": "猫も飛べ"},
 		{"id": "juggling", "title": "リフティ"},
 		{"id": "soccer", "title": "サッカー"},
-		{"id": "08", "title": "ミサイル"},
-		{"id": "09", "title": "ビンタ!"},
-		{"id": "10", "title": "蚊!"},
-		{"id": "11", "title": "皿タワー"}
+		{"id": "missile", "title": "ミサイル"},
+		{"id": "binta", "title": "ビンタ!"},
+		{"id": "mosquito", "title": "蚊!"},
+		{"id": "dishtower", "title": "皿タワー"}
 	]
 }
