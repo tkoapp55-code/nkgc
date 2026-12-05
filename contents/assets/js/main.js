@@ -39,7 +39,7 @@ const app = Vue.createApp({
 					   href="${path}index.html?id=${item.id}">
 						<img src="${path}games/${item.id}.png">
 					</a><br>
-					<small>${item.title}</small>
+					<small class=".text-light">${item.title}</small>
 				`;
 				tr.appendChild(td);
 			});
