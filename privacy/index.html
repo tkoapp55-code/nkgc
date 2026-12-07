@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-bs-theme="dark">
 <head>
 	<meta charset="UTF-8"/>
 	<meta name="theme-color" content="dimgrey"/>
@@ -16,12 +16,12 @@
 	<link rel="shortcut icon" href="../contents/pwa/favicon.ico">
 	<title>西可児GC(仮)</title>
 	<!-- CSS -->
-	<link rel="stylesheet" href="../contents/assets/libs/bootstrap-5.2.3/css/bootstrap.min.css">
+	<link rel="stylesheet" href="../contents/assets/libs/bootstrap-5.3.8/css/bootstrap.min.css">
 	<link rel="stylesheet" href="../contents/assets/libs/animate/animate.min.css">
 	<link rel="stylesheet" href="//cdn.jsdelivr.net/npm/bootstrap-icons@1.8.0/font/bootstrap-icons.css">
 	<link rel="stylesheet" href="../contents/assets/css/custom.css">
 </head>
-<body class="bg-dark text-light">
+<body>
 	<div id="app">
 		
 		<!-- Header(Start) -->
@@ -49,14 +49,6 @@
 
 		<!-- Main(Start) -->
 		<main>
-
-			<!-- Loading(Start) -->
-			<div class="position-absolute top-50 start-50 translate-middle" v-if="mode==0">
-				<div class="spinner-border text-primary" role="status">
-					<span class="visually-hidden">Loading...</span>
-				</div>
-			</div>
-			<!-- Loading(End) -->
 
 			<!-- Home(Start) -->
 			<div class="container text-center" v-if="mode==1">
@@ -139,10 +131,10 @@
 
 	<!-- JavaScript -->
 	<script src="../contents/assets/libs/vue/vue.global.js"></script>
-	<script src="../contents/assets/libs/bootstrap-5.2.3/js/bootstrap.min.js"></script>
+	<script src="../contents/assets/libs/bootstrap-5.3.8/js/bootstrap.min.js"></script>
 	<script src="../contents/assets/libs/axios/axios.min.js"></script>
 	<script src="../contents/assets/libs/howler/howler.min.js"></script>
 	<!-- <script src="../contents/assets/js/utility.js"></script> -->
-	<script src="../contents/assets/js/main.js"></script>
+	<!-- <script src="../contents/assets/js/main.js"></script> -->
 </body>
 </html>
