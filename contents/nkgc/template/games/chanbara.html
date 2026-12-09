@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>暴れん坊チャンバラ 広フィールド派生 v11</title>
+<title>暴れん坊チャンバラ 広フィールド派生 v13</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin:0; padding:0; background:#22301a; color:#fff; font-family: sans-serif; overflow:hidden; height:100%; }
@@ -52,10 +52,10 @@
 <canvas id="game"></canvas>
 <div id="flash"></div>
 <div id="evBanner"></div>
-<div id="verBadge">広フィールド派生 v11</div>
+<div id="verBadge">広フィールド派生 v13</div>
 <button id="btnQuit" style="display:none; position:fixed; left:8px; bottom:calc(10px + max(24px, env(safe-area-inset-bottom, 0px))); z-index:15; font-size:14px; font-weight:bold; padding:9px 14px; border:none; border-radius:9px; background:#37474f; color:#fff;">■ やめる</button>
 <div id="itemBar" style="display:none; position:fixed; top:76px; left:50%; transform:translateX(-50%); z-index:15; width:98%; text-align:center;">
-  <button id="btnPHeart" style="background:#c62828;">❤️ 回復</button><button id="btnPYoto1" style="background:#6a1b9a;">🗡️ 妖刀1</button><button id="btnPDual" style="background:#ef6c00;">⚔️ 二刀流</button><button id="btnPKoban" style="background:#8d6e00;">🪙 用心棒</button><button id="btnPShuriken" style="background:#00695c;">🌀 手裏剣</button><button id="btnPRare" style="background:#b8860b;">🌟 秘剣（仮）</button><button id="btnPStrong" style="background:#7b1fa2;">👹 強敵</button><button id="btnPReset" style="background:#37474f;">🔄 リセット</button>
+  <button id="btnPHeart" style="background:#c62828;">❤️ 回復</button><button id="btnPYoto1" style="background:#6a1b9a;">🗡️ 妖刀1</button><button id="btnPDual" style="background:#ef6c00;">⚔️ 二刀流</button><button id="btnPKoban" style="background:#8d6e00;">🪙 用心棒</button><button id="btnPShuriken" style="background:#00695c;">🌀 手裏剣</button><button id="btnPRare" style="background:#b8860b;">🌟 無双一閃</button><button id="btnPStrong" style="background:#7b1fa2;">👹 強敵</button><button id="btnPReset" style="background:#37474f;">🔄 リセット</button>
   <div style="margin-top:3px; font-size:11.5px; font-weight:bold; color:#fff; text-shadow:0 1px 3px #000;">練習用アイテム：押すとその場で発動／リセットで効果ぜんぶ消し</div>
   <div style="margin-top:5px;"><span style="font-size:11.5px; font-weight:bold; color:#fff; text-shadow:0 1px 3px #000;">🎛️ 制御距離：</span><button id="btnC98" style="background:#5d4037;">98（現行）</button><button id="btnC70" style="background:#5d4037;">70</button><button id="btnC50" style="background:#5d4037;">50</button><button id="btnC35" style="background:#5d4037;">35</button></div>
   <div style="margin-top:2px; font-size:11.5px; font-weight:bold; color:#fff; text-shadow:0 1px 3px #000;">青い丸＝制御点。その延長線の先に刀身（98／妖刀160）があります</div>
@@ -63,27 +63,22 @@
 
 <div class="overlay" id="titleOverlay">
   <div class="card">
-    <div class="card-head"><h1>⚔️ チャンバラ広フィールド派生 <span style="color:#c62828;">v11</span></h1><div class="sub">暴れん坊チャンバラの刀システムの派生モック／姫救出イベント＋武勲版</div></div>
+    <div class="card-head"><h1>⚔️ チャンバラ広フィールド派生 <span style="color:#c62828;">v13</span></h1><div class="sub">暴れん坊チャンバラの刀システムの派生モック／アニメヘルプ版</div></div>
+    <div id="helpAnimWrap" style="padding:10px 14px 6px; background:#fff8e1; border-bottom:2px solid #e3d3ac;">
+      <canvas id="helpCanvas" width="640" height="300" style="width:100%; height:auto; display:block; border-radius:10px; background:#9db56a;"></canvas>
+      <div id="helpCap" style="text-align:center; font-size:17px; font-weight:bold; color:#5d3a1a; padding-top:7px;">👆 ドラッグで うごく（刀が ついてくる）</div>
+      <div id="helpDots" style="text-align:center; font-size:11px; color:#c62828; letter-spacing:3px; padding-bottom:2px;">●○○○</div>
+      <div style="text-align:center; font-size:11px; color:#8a6a42;">↑ 見てるだけで遊び方が分かります（下の文章は読まなくて大丈夫）</div>
+    </div>
     <div class="scroll-body">
-      <p><b>目的（一言）</b><br>めちゃくちゃ広い野原を走り回って、画面の端から湧いてくる敵を<span class="hl">どれだけぶった切れるか</span>。</p>
-      <p><b>フィールドとカメラ</b><br>・フィールドは画面の何倍も広い野原です（解釈値：<span class="hl">2400×1600</span>）<br>・<span class="hl">画面（カメラ）が将軍を追いかけて</span>滑らかにスクロールします。右上のミニマップに全体の位置が出ます<br>・操作は<span class="hl">ドラッグ（相対1:1）</span>、刀は本編v2と同じ物理（制御距離98の時）。指を離しても刀は回りません</p>
-      <p><b>敵</b><br>・敵は<span class="hl">画面の端の外から</span>湧いて将軍を追ってきます。触れると体力-1、体力0で終了。時間とともに増えます（最大12体）</p>
-      <p><b>アイテム（あなたの指定・現在6種）</b><br>敵を斬るとたまに落ちます（解釈値：12%）。触れると発動します。<br>
-      ・❤️ <b>回復</b>：体力+1。満タンの時は「+1斬り」のボーナスに化けます<br>
-      ・🗡️ <b>妖刀1（仮）</b>：一定時間、<span class="hl">刀が伸びます</span>（解釈値：8秒／刃98→160）。v3では<span class="hl">制御の距離は伸ばさず、刃だけが延長線の先に伸びる</span>ので、v2より扱いやすいはず<br>
-      ・🌙 <b>妖刀2（仮）</b>：飛ぶ斬撃は<span class="hl">いったん無し</span>になりました（v6・あなたの指示。戻したくなったら言ってください）<br>
-      ・⚔️ <b>2本刀</b>：一定時間、二刀流（解釈値：8秒）。左手にも物理の刀が出て、両方で斬れます<br>
-      ・🪙 <b>小判</b>：<span class="hl">用心棒</span>が後ろについてきて、斬られそうになると<span class="hl">1回分身代わり</span>になってくれます（最大2人まで）<br>
-      ・🌀 <b>手裏剣</b>：一定時間、一定間隔で手裏剣を投げ続けます（解釈値：6秒／0.35秒に1発）。狙いは<span class="hl">投げる瞬間に敵の中からランダムに1体</span>を選んで、その敵めがけて投げます（v5で変更：正面判定はやめました）。練習モードでは人形からランダムに選びます。対象がいない時は投げません<br>
-      ・🌟 <b>レアアイテム（名前は未定・仮で「秘剣」）</b>：拾うと<span class="hl">自分を中心に剣が一周</span>し、<span class="hl">中心から広がる斬撃で画面内の敵を全部倒します</span>（解釈値：ドロップの約4%だけ出るレア／広がり約0.7秒）。名前が決まったら教えてください、その名前に変えます</p>
-      <p><b>刀の実験：制御距離（v3・あなたの案）</b><br>「長くなるほど扱いづらい」の正体は、刀の物理が<span class="hl">先端の点</span>を握っていたことでした。v3では2つに分けました。<br>・<span class="hl">制御点</span>：物理で握る点。手からの距離＝制御距離で、短いほど素直についてきます<br>・<span class="hl">刀身</span>：制御点の<span class="hl">延長線の先</span>に、ノーマルの刀（98）／妖刀1（160）があります。斬る判定と「斬れる速さ」は刀身の先端で測るので、制御を短くしても斬れ味は落としていません<br>調整は2か所でできます。<span class="hl">タイトル画面のスライダー</span>（25〜130、スタート前に評価用に決める）と、練習モードの「🎛️ 制御距離」ボタン（98／70／50／35、その場で切替）です。どちらで変えても連動します。青い丸が制御点です。気に入った距離があれば、それを正式な仕様にします。</p>
-      <p><b>制限時間ON/OFF（評価用）</b><br>下の茶色ボタンで切替。ON＝60秒カウントダウン／OFF＝無制限（体力が尽きるまで）。初期値は無制限です。<span class="hl">制御距離と制限時間は、前回プレイした設定が端末に記憶され</span>、次に開いた時もそのまま始まります（v9・あなたの指定：初期の制御距離は30）。</p>
-      <p><b>危険度（v7・あなたの指定）</b><br>ゲームモードでは<span class="hl">12秒ごとに危険度Lvが上がり</span>、画面の外（上下左右の周り）から敵がどんどん増えてきます（解釈値：同時に出る敵は 5＋Lv×2体・上限26体／出てくる間隔はだんだん短く・下限0.35秒／Lv5からは1回に2体ずつ／敵の足もLvごとに少し速く・上限+24）。Lvは画面の上に表示され、上がる時に合図が出ます。制限時間OFFでは上限まで上がり続けます。</p>
-      <p><b>カウンターと斬撃エフェクト（v8・あなたの指定）</b><br>画面の上の「ぶった切り」と「敵」の数字は、変わるたびに<span class="hl">ポンッと弾けて</span>アニメーションします（敵が15体以上になると赤く警告）。斬った瞬間には、斬った場所に<span class="hl">斬撃の弧</span>がスパッと出ます。</p>
-      <p><b>強敵（v10・あなたの指定）</b><br>ゲームモードでは<span class="hl">50斬りごとに強敵が1体ずつ</span>、画面の外から現れます（倒すと次の強敵が来ます）。<span class="hl">1000斬りを超えると、同時に2体まで</span>出るようになります。出てくる順に手強くなります（色と名前と頭の上の●＝残り体力で見分けられます）。<br>・1体目＝<span style="color:#e65100;"><b>大男</b></span>：一回りデカい（2回切る）<br>・2体目＝<span style="color:#8e24aa;"><b>巨漢</b></span>：ふた周りデカい（3回切る）<br>・3体目＝<span style="color:#1565c0;"><b>剣士</b></span>：たまに刀を振ります（「！」の予告のあと・弱）<br>・4体目＝<span style="color:#b71c1c;"><b>二刀流</b></span>：刀2本、少し広く振ります<br>・5体目からは<span class="hl">組み合わせ</span>（大男×剣士、巨漢×二刀流など）で、だんだん硬くなります<br>練習モードの「👹 強敵」ボタンでも呼び出せます（押すたびに次の強さ）。数値は全部 解釈値です。</p>
-      <p><b>姫救出イベント（v11・お試し／あなたの指定）</b><br>ゲームモードで<span class="hl">不定期</span>に、マップのどこか（画面の外）で<span class="hl">お姫様が襲われます</span>。ピンクの矢印と距離を頼りに、<span class="hl">制限時間（30秒）内に駆けつける</span>とイベント開始。姫の一行を守りながら、取り囲む<span class="hl">集団（強敵入り）を全部斬る</span>と成功です。<br>・成功すると<span class="hl">武勲</span>が上がります（称号コレクション：初陣の武勲→姫の盾→…→伝説の将軍。端末に記憶され、結果画面で一覧できます）<br>・<span class="hl">姫たちへの当たり判定はありません</span>（斬っても当たっても無事です）<br>・イベントのたびに、集団の数も強敵の数も増えていきます<br>・間に合わないと姫は逃げ延びてイベント終了（ペナルティなし）<br>発生間隔・制限時間・集団の増え方は全部 解釈値です。</p>
-      <p><b>練習モード＋アイテム練習（v2・あなたの指定）</b><br>緑ボタンから。時間なし・敵なし・体力なし、人形12体。<br>画面の上に<span class="hl">アイテムボタン</span>が出ます。押すと<span class="hl">その場で効果が発動</span>するので、ドロップを待たずに1つずつ試せます。<span class="hl">🔄リセット</span>で発動中の効果・用心棒・場のアイテムを全部消して、人形も全員復活します。人形を斬った時のドロップ（25%）から拾う練習もできます。</p>
-      <p style="color:#8a6a42;font-size:12px;">数値は全部私の解釈値です（妖刀1・二刀流8秒／手裏剣6秒／刀の伸び160）。まず判定してほしいのは、各アイテムの「発動した感」が気持ちいいかと、練習で選んで発動→リセットの流れが使いやすいかです。</p>
+      <p><b>目的</b>：広い野原で、湧いてくる敵を<span class="hl">どれだけぶった切れるか</span>。体力0で終了。</p>
+      <p><b>アイテム</b>（敵を斬るとたまに落ちる・触れると発動）<br>❤️回復（体力+1）／🗡️妖刀1（8秒、刀が伸びる）／⚔️二刀流（8秒）／🪙小判（用心棒が身代わり、最大2人）／🌀手裏剣（6秒、ランダムな敵へ投げ続ける）／🌟<b>無双一閃</b>（レア：画面内の敵を全部斬る）<br>🌙妖刀2（飛ぶ斬撃）は<span class="hl">いったん無し</span>（v6・あなたの指示）</p>
+      <p><b>強敵</b>：50斬りごとに1体ずつ（倒すと次が来る）。1000斬りを超えると2体まで。順に 大男→巨漢→剣士→二刀流→組み合わせ。頭の上の●＝残り体力。</p>
+      <p><b>姫イベント</b>：たまに姫が襲われます。ピンクの矢印を頼りに30秒内に駆けつけ、集団を全部斬ると武勲が上がります。姫は斬っても無事です。</p>
+      <p><b>危険度</b>：12秒ごとにLvが上がって敵が増えます。画面の上の数字は、変わるたびにポンッと弾けます。</p>
+      <p><b>制御距離</b>：下のスライダーで調整（初期値30、短いほど素直）。設定は端末に記憶されます。</p>
+      <p><b>練習モード</b>：緑ボタンから。人形とアイテムをその場で試せます。</p>
+      <p style="color:#8a6a42;font-size:12px;">数値は全部 解釈値です。くわしい仕様は仕様書（abarenbo-widefield-spec）にあります。</p>
     </div>
     <div class="card-foot"><div style="margin-bottom:10px; background:#efe0bd; border-radius:10px; padding:8px 12px 4px;">
       <div style="font-size:13.5px; font-weight:bold; color:#5d3a1a;">🎛️ 制御距離：<span id="ctrlVal">30</span> <span style="font-weight:normal; font-size:11px;">（短いほど素直／長いほど鞭のように暴れる）</span></div>
@@ -95,7 +90,7 @@
 
 <div class="overlay hidden" id="resultOverlay">
   <div class="card">
-    <div class="card-head"><h1 id="resultTitle">結果</h1><div class="sub">広フィールド派生 v11</div></div>
+    <div class="card-head"><h1 id="resultTitle">結果</h1><div class="sub">広フィールド派生 v13</div></div>
     <div class="scroll-body" id="resultBody"></div>
     <div class="card-foot"><button id="btnRetry">🔁 もう一回</button><button id="btnToTitle" style="margin-top:8px; background:#37474f;">タイトルへ戻る</button></div>
   </div>
@@ -267,7 +262,7 @@ var ITEM_DEFS = {
   dual:     { icon:'⚔️', label:'二刀流' },
   koban:    { icon:'🪙', label:'用心棒' },
   shuriken: { icon:'🌀', label:'手裏剣' },
-  rare:     { icon:'🌟', label:'秘剣（仮）' }
+  rare:     { icon:'🌟', label:'無双一閃' }
 };
 function spawnItem(x, y, forceType){
   var type = forceType;
@@ -298,7 +293,7 @@ function applyItem(type, x, y){
     }
   } else if(type==='rare'){
     rareSpin = { t:0, dur:0.7, maxR: Math.hypot(viewW, viewH)/2 + 90, cx: player.x, cy: player.y, r:0, ang:0 };
-    addFloat(px, py, '🌟 秘剣（仮）！ 一周斬撃！', '#fff59d'); flash('🌟 秘剣（仮）！', 700); vibrate(60);
+    addFloat(px, py, '🌟 無双一閃！ 一周斬撃！', '#fff59d'); flash('🌟 無双一閃！', 700); vibrate(60);
   } else if(type==='shuriken'){
     shurikenT = 6; shurikenTick = 0;
     addFloat(px, py, '🌀 手裏剣！ 6秒', '#80cbc4'); flash('手裏剣！', 500);
@@ -511,7 +506,7 @@ function update(dt){
     var rr = rareSpin.maxR * (1 - Math.pow(1-rp, 2));
     rareSpin.r = rr; rareSpin.ang = rp * Math.PI * 2;
     for(var ri=enemies.length-1; ri>=0; ri--){ var re = enemies[ri]; if(!re.dead && dist(rareSpin.cx, rareSpin.cy, re.x, re.y-24) <= rr){ var ra = Math.atan2(re.y-24-rareSpin.cy, re.x-rareSpin.cx); killZako(re, Math.cos(ra), Math.sin(ra)); } }
-    for(var rd=0; rd<dummies.length; rd++){ var rdm = dummies[rd]; if(rdm.alive && dist(rareSpin.cx, rareSpin.cy, rdm.x, rdm.y-24) <= rr){ rdm.alive=false; rdm.respawnT=1.5; kills++; combo++; comboT=1.2; if(combo>maxCombo) maxCombo=combo; var rda = Math.atan2(rdm.y-24-rareSpin.cy, rdm.x-rareSpin.cx); spawnParts(rdm.x, rdm.y, '#d7a94a', Math.cos(rda), Math.sin(rda), true); spawnSlash(rdm.x, rdm.y-24, rda); addFloat(rdm.x, rdm.y-56, '秘剣ヒット！', '#fff59d'); if(practice && Math.random()<0.25) spawnItem(rdm.x, rdm.y); } }
+    for(var rd=0; rd<dummies.length; rd++){ var rdm = dummies[rd]; if(rdm.alive && dist(rareSpin.cx, rareSpin.cy, rdm.x, rdm.y-24) <= rr){ rdm.alive=false; rdm.respawnT=1.5; kills++; combo++; comboT=1.2; if(combo>maxCombo) maxCombo=combo; var rda = Math.atan2(rdm.y-24-rareSpin.cy, rdm.x-rareSpin.cx); spawnParts(rdm.x, rdm.y, '#d7a94a', Math.cos(rda), Math.sin(rda), true); spawnSlash(rdm.x, rdm.y-24, rda); addFloat(rdm.x, rdm.y-56, '一閃ヒット！', '#fff59d'); if(practice && Math.random()<0.25) spawnItem(rdm.x, rdm.y); } }
     if(rp>=1) rareSpin = null;
   }
 
@@ -1016,6 +1011,154 @@ window.__wide = { start: function(){ startGame(false); }, startPractice: functio
   forceTime: function(s){ timeRem = s; },
   forceElapsed: function(s){ elapsed = s; }
 };
+
+// ===== animated low-text help (v13) =====
+(function(){
+  var hc = document.getElementById('helpCanvas');
+  if(!hc) return;
+  var hx = hc.getContext('2d');
+  var W = 640, H = 300;
+  var CAPS = ['👆 ドラッグで うごく（刀が ついてくる）', '🌀 ふりまわすと 斬れる！', '👸 姫を たすけに いこう', '🌟 アイテムを ひろうと すごいことに'];
+  var lastScene = -1;
+  window.__helpScene = 0;
+  var cp = { x: 330, y: 140, ox: 330, oy: 140 };
+  function fig(x, y, sc, kimono, skin, walk, moving){
+    hx.save(); hx.translate(x, y); hx.scale(sc, sc);
+    hx.fillStyle = 'rgba(0,0,0,.25)'; hx.beginPath(); hx.ellipse(0, 4, 20, 6, 0, 0, 7); hx.fill();
+    var sw = moving ? Math.sin(walk) * 9 : 0;
+    hx.strokeStyle = '#263238'; hx.lineWidth = 5; hx.lineCap = 'round';
+    hx.beginPath(); hx.moveTo(-4, -22); hx.lineTo(-4 + sw, -2); hx.moveTo(5, -22); hx.lineTo(5 - sw, -2); hx.stroke();
+    hx.fillStyle = kimono; hx.beginPath(); hx.moveTo(-13, -50); hx.lineTo(13, -50); hx.lineTo(10, -20); hx.lineTo(-10, -20); hx.closePath(); hx.fill();
+    hx.fillStyle = '#3e2723'; hx.fillRect(-10, -34, 20, 4);
+    hx.fillStyle = skin; hx.beginPath(); hx.arc(0, -60, 11, 0, 7); hx.fill();
+    hx.fillStyle = '#212121'; hx.beginPath(); hx.arc(0, -69, 6, 0, 7); hx.fill(); hx.fillRect(-2, -80, 4, 7);
+    hx.restore();
+  }
+  function bladeDraw(hx2, hy2, cx, cy, ex, ey){
+    hx.strokeStyle = '#f2c894'; hx.lineWidth = 5; hx.lineCap = 'round';
+    hx.beginPath(); hx.moveTo(hx2, hy2); hx.lineTo(cx, cy); hx.stroke();
+    hx.strokeStyle = '#eceff1'; hx.lineWidth = 5;
+    hx.beginPath(); hx.moveTo(cx, cy); hx.lineTo(ex, ey); hx.stroke();
+    hx.fillStyle = '#ff5252'; hx.beginPath(); hx.arc(ex, ey, 5, 0, 7); hx.fill();
+    hx.fillStyle = '#29b6f6'; hx.beginPath(); hx.arc(cx, cy, 5.5, 0, 7); hx.fill();
+  }
+  function swordStep(handX, handY, ctrl, bl){
+    var vx = (cp.x - cp.ox) * 0.90, vy = (cp.y - cp.oy) * 0.90;
+    cp.ox = cp.x; cp.oy = cp.y;
+    cp.x += vx; cp.y += vy;
+    var dx = cp.x - handX, dy = cp.y - handY, d = Math.sqrt(dx * dx + dy * dy) || 1;
+    cp.x = handX + dx / d * ctrl; cp.y = handY + dy / d * ctrl;
+    return { cx: cp.x, cy: cp.y, ex: cp.x + dx / d * bl, ey: cp.y + dy / d * bl };
+  }
+  function ground(){
+    hx.fillStyle = '#9db56a'; hx.fillRect(0, 0, W, H);
+    hx.fillStyle = 'rgba(190,160,105,.55)'; hx.fillRect(0, 208, W, 40);
+    hx.strokeStyle = 'rgba(80,100,40,.3)'; hx.lineWidth = 1;
+    for(var gx = 0; gx <= W; gx += 80){ hx.beginPath(); hx.moveTo(gx, 0); hx.lineTo(gx, H); hx.stroke(); }
+  }
+  function finger(x, y, t){
+    hx.fillStyle = 'rgba(255,255,255,.35)'; hx.beginPath(); hx.arc(x, y, 16 + Math.sin(t * 6) * 3, 0, 7); hx.fill();
+    hx.font = '26px sans-serif'; hx.textAlign = 'center'; hx.fillText('👆', x, y + 9);
+  }
+  function burst(x, y, col, seed, age){
+    hx.fillStyle = col;
+    for(var i = 0; i < 8; i++){
+      var a = seed + i * 0.8, r = age * 90;
+      hx.fillRect(x + Math.cos(a) * r - 3, y + Math.sin(a) * r - 3 + age * age * 60, 6, 6);
+    }
+  }
+  var startT = 0;
+  function loop(now){
+    requestAnimationFrame(loop);
+    var ov = document.getElementById('titleOverlay');
+    if(!ov || ov.classList.contains('hidden')) return;
+    if(!startT) startT = now;
+    var t = (now - startT) / 1000;
+    var scene = Math.floor(t / 3) % 4, lt = t - Math.floor(t / 3) * 3;
+    if(scene !== lastScene){
+      lastScene = scene;
+      window.__helpScene = scene;
+      var capEl = document.getElementById('helpCap');
+      if(capEl) capEl.textContent = CAPS[scene];
+      var dots = '';
+      for(var di = 0; di < 4; di++) dots += (di === scene ? '●' : '○');
+      var dotEl = document.getElementById('helpDots');
+      if(dotEl) dotEl.textContent = dots;
+    }
+    ground();
+    if(scene === 0){
+      var fx = 320 + Math.sin(lt * 1.7) * 150, fy = 196 + Math.cos(lt * 2.4) * 40;
+      var gx2 = 320 + Math.sin(lt * 1.7) * 138, gy2 = 232 + Math.cos(lt * 2.4) * 37;
+      var sw2 = swordStep(gx2 + 8, gy2 - 42, 34, 74);
+      fig(gx2, gy2, 1.05, '#1565c0', '#f2c894', lt * 7, 60);
+      bladeDraw(gx2 + 8, gy2 - 42, sw2.cx, sw2.cy, sw2.ex, sw2.ey);
+      finger(fx, fy + 62, lt);
+      hx.fillStyle = 'rgba(255,255,255,.85)'; hx.font = 'bold 15px sans-serif'; hx.textAlign = 'left';
+      hx.fillText('指の動きに そのまま ついてくる', 16, 30);
+    } else if(scene === 1){
+      var px = 250, py = 226;
+      var fa = lt * 7.0;
+      var fhx = px + Math.cos(fa) * 92, fhy = py - 40 + Math.sin(fa) * 92;
+      var sw3 = swordStep(fhx, fhy, 30, 96);
+      var dead = lt > 1.45 && lt < 2.35;
+      var ex2 = 545 - lt * 62, ey2 = 226;
+      fig(px, py, 1.05, '#1565c0', '#f2c894', 0, 0);
+      bladeDraw(px + 8, py - 42, sw3.cx, sw3.cy, sw3.ex, sw3.ey);
+      if(!dead){
+        fig(ex2, ey2, 0.95, '#6d7c8a', '#f2c894', lt * 7, 60);
+      } else {
+        burst(ex2, ey2 - 30, '#90a4ae', 1.3, lt - 1.45);
+        hx.strokeStyle = '#ffffff'; hx.lineWidth = 5; hx.lineCap = 'round';
+        hx.beginPath(); hx.arc(ex2, ey2 - 30, 20 + (lt - 1.45) * 40, -1, 1); hx.stroke();
+        hx.fillStyle = '#c62828'; hx.font = 'bold 30px sans-serif'; hx.textAlign = 'center';
+        hx.fillText('斬！', ex2, ey2 - 78);
+      }
+      hx.fillStyle = 'rgba(0,0,0,.55)'; hx.fillRect(12, 10, 168, 30);
+      hx.fillStyle = '#ffb300'; hx.font = 'bold 16px sans-serif'; hx.textAlign = 'left';
+      hx.fillText('ぶった切り ' + (dead ? 1 : 0), 22, 31);
+      finger(fhx, fhy + 34, lt);
+    } else if(scene === 2){
+      var prx = 520, pry = 226;
+      fig(prx - 74, pry - 6, 0.92, '#6d7c8a', '#f2c894', lt * 3, 20);
+      fig(prx + 76, pry - 2, 0.92, '#6d7c8a', '#f2c894', lt * 3 + 2, 20);
+      fig(prx, pry - 66, 0.92, '#e65100', '#f2c894', 0, 0);
+      fig(prx - 40, pry + 4, 0.85, '#f8bbd0', '#ffe0bd', 0, 0);
+      fig(prx + 42, pry + 4, 0.85, '#90caf9', '#ffe0bd', 0, 0);
+      fig(prx, pry, 1.0, '#e91e63', '#ffe0bd', 0, 0);
+      hx.font = '15px sans-serif'; hx.textAlign = 'center'; hx.fillText('👸', prx, pry - 88);
+      var runx = 70 + Math.min(1, lt / 2.1) * 350;
+      fig(runx, 226, 1.05, '#1565c0', '#f2c894', lt * 10, 80);
+      var bob = Math.abs(Math.sin(lt * 5)) * 6;
+      hx.fillStyle = '#e91e63';
+      hx.beginPath(); hx.moveTo(452, 120 - bob); hx.lineTo(428, 108 - bob); hx.lineTo(428, 132 - bob); hx.closePath(); hx.fill();
+      hx.font = 'bold 14px sans-serif'; hx.textAlign = 'center'; hx.fillText('姫は あっち！', 428, 96 - bob);
+      if(lt > 2.35){ hx.font = '30px sans-serif'; hx.fillText('⚔️', 458, 190); }
+    } else {
+      var starX = 300, starY = 186;
+      fig(190, 226, 1.05, '#1565c0', '#f2c894', 0, 0);
+      var spots = [[470, 190], [530, 250], [425, 262], [565, 150]];
+      var ringR = lt < 1 ? 0 : (lt - 1) * 300;
+      for(var si = 0; si < spots.length; si++){
+        var sxp = spots[si][0], syp = spots[si][1];
+        var dstar = Math.sqrt((sxp - starX) * (sxp - starX) + (syp - 30 - starY) * (syp - 30 - starY));
+        if(ringR > 0 && ringR > dstar && lt < 2.5){ burst(sxp, syp - 26, '#90a4ae', si * 1.7, Math.min(0.5, (lt - 1) * 0.8)); }
+        else if(ringR <= dstar){ fig(sxp, syp, 0.92, '#6d7c8a', '#f2c894', lt * 5 + si, 30); }
+      }
+      if(ringR > 0 && lt < 2.3){
+        hx.strokeStyle = 'rgba(255,255,255,.9)'; hx.lineWidth = 5;
+        hx.beginPath(); hx.arc(starX, starY, ringR, 0, 7); hx.stroke();
+        hx.strokeStyle = 'rgba(255,235,59,.6)'; hx.lineWidth = 10;
+        hx.beginPath(); hx.arc(starX, starY, Math.max(0, ringR - 12), 0, 7); hx.stroke();
+      }
+      hx.font = (26 + Math.sin(lt * 5) * 3) + 'px sans-serif'; hx.textAlign = 'center';
+      hx.fillText('🌟', starX, starY + 10);
+      hx.font = 'bold 13px sans-serif'; hx.fillStyle = '#fff59d'; hx.fillText('無双一閃', starX, starY + 44);
+      hx.font = '20px sans-serif'; hx.fillText('❤️ 🗡️ ⚔️ 🪙 🌀', 150, 52);
+      if(lt < 1) finger(starX, starY + 44, lt);
+    }
+  }
+  requestAnimationFrame(loop);
+})();
 </script>
 </body>
 </html>

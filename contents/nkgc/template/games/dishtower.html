@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>皿タワー v13</title>
+<title>皿タワー v26</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;overflow:hidden;background:#1a120b;font-family:system-ui,-apple-system,sans-serif;color:#fff;touch-action:none}
@@ -45,11 +45,11 @@ canvas{display:block;width:100%;height:100%}
 </style>
 </head>
 <body>
-<div id="bootStatus">準備中… v13</div>
+<div id="bootStatus">準備中… v26</div>
 <div id="gameWrap">
   <div id="hud">
     <div class="hudBox"><div class="hudLabel">枚数</div><div class="hudVal" id="countVal">0 枚</div><div class="hudSub" id="nextVal">候補：—</div></div>
-    <div style="text-align:center"><div id="verBadge">皿タワー v13</div><div style="font-size:11px;margin-top:6px;opacity:.85">制御＝ガンプラ積みv13</div></div>
+    <div style="text-align:center"><div id="verBadge">皿タワー v26</div><div style="font-size:11px;margin-top:6px;opacity:.85">制御＝ガンプラ積みv12</div></div>
     <div class="hudBox" style="text-align:right"><div class="hudLabel">会計金額</div><div class="hudVal" id="totalVal">¥0</div><div class="hudSub" id="statusVal">—</div></div>
   </div>
   <div id="canvasWrap">
@@ -64,10 +64,33 @@ canvas{display:block;width:100%;height:100%}
 
 <div class="overlay" id="titleOverlay">
   <div class="card">
-    <div class="cardHead"><h1>皿タワー <span style="color:#e63946">v13</span></h1><p>ガンプラ積みの制御に、回転寿司のレーンが付いただけのゲーム</p></div>
+    <div class="cardHead"><h1>皿タワー <span style="color:#e63946">v26</span></h1><p>ガンプラ積みの制御に、回転寿司のレーンが付いただけのゲーム</p></div>
     <div class="cardBody">
-      <h3>v13で変わったこと</h3>
-      <p><b>制御を、ガンプラ積みv13の実コードそのものに差し替えました。</b>物理（面クリッピング接触・ウォームスタート・スリープ/起床）、静止判定、支え判定（接触＋幾何フォールバック）、崩壊判定まで、ガンプラで実際に遊ばれているものと同じです。私の自前実装（v7〜v10）は廃止しました。</p>
+      <div style="background:#fff3d6;border:2px solid #d4a017;border-radius:10px;padding:10px 12px;margin:8px 0;">
+        <div style="font-weight:800;font-size:15px;">⚙ 難易度テスト設定</div>
+        <div style="font-size:14px;margin-top:6px;">スカートの横幅（皿の幅）：<b><span id="plateWVal">96</span>px</b></div>
+        <input type="range" id="plateWSlider" min="64" max="128" step="2" value="96" style="width:100%;margin:8px 0;">
+        <div style="font-size:12px;opacity:.8;">広いほど積みやすく、狭いほど難しくなります。今の幅 96px が基準（デフォルト）です。</div>
+        <button id="plateWReset" style="margin-top:8px;border:1px solid #b08a1e;background:#fff;border-radius:8px;padding:8px 12px;font-size:14px;font-weight:700;cursor:pointer;">デフォルト（96px）に戻す</button>
+        <div style="margin-top:12px;border-top:1px dashed #d4a017;padding-top:10px;">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;">
+            <input type="checkbox" id="ghostChk" checked style="width:20px;height:20px;">
+            <span><b>着地予測を表示する</b>（候補の真下・山のてっぺんの高さに半透明の皿）</span>
+          </label>
+          <div style="font-size:12px;opacity:.8;margin-top:4px;">タップできる時だけ表示され、落下中・判定中は消えます。半透明の皿に当たり判定はありません。</div>
+          <div style="font-size:14px;margin-top:8px;">予測の色：
+            <label style="cursor:pointer;"><input type="radio" name="ghostColor" id="ghostColorCand" checked> 候補の皿の色</label>
+            <label style="cursor:pointer;margin-left:10px;"><input type="radio" name="ghostColor" id="ghostColorWhite"> 白色固定</label>
+          </div>
+        </div>
+      </div>
+      <div style="margin:10px 0;"><button id="helpAnimBtn" style="width:100%;border:none;border-radius:10px;padding:12px;font-size:16px;font-weight:800;background:#2b6cb0;color:#fff;cursor:pointer;">▶ 遊び方アニメを見る（文字少なめ）</button></div>
+      <h3>v26で変わったこと</h3>
+      <p><b>ヘルプをアニメーションにしました。</b>テストプレイで文字のヘルプが読まれない問題への対策です。「遊び方」ボタンと上のボタンから、核の流れ（候補→タップ→落として積む→崩れたら終了）が短いアニメでループ再生されます。文章の説明はこのカードに残してあります。</p>
+      <p><b>予測の皿の色を選べるようにしました。</b>「候補の皿の色」か「白色固定」かを開始画面で選択できます（色の違いで描画の重さは変わりません）。</p>
+      <p><b>着地予測（半透明の皿）を試せるようにしました。</b>候補の真下に、当たり判定のない半透明の皿が表示されます。<b>高さは山の一番上のてっぺんに固定</b>で、横にだけスライドします（真下の皿を探す計算はやめたので、高さが段々で飛ぶカクつきがありません）。表示されるのはタップできる時だけで、落下中・判定中は消えます。上のスイッチで表示／非表示を切り替えられます（デフォルトは表示）。</p>
+      <p><b>難易度テスト用に、開始画面で「スカートの横幅（皿の幅）」をスライダー調整できるようにしました。</b>見た目（皿・スカート）と物理（皿の幅）の両方が変わります。基準は今までの 96px で、上のボタンでいつでも戻せます。設定は端末に保存されます。</p>
+      <p><b>制御を、ガンプラ積みv26の実コードそのものに差し替えました。</b>物理（面クリッピング接触・ウォームスタート・スリープ/起床）、静止判定、支え判定（接触＋幾何フォールバック）、崩壊判定まで、ガンプラで実際に遊ばれているものと同じです。私の自前実装（v7〜v10）は廃止しました。</p>
       <p>皿タワー側は<b>レーンと演出だけ</b>です：レーンを流れる寿司から候補を取り、手が寿司をつまむ（ただの演出）、空皿がガンプラの物理に落ちる。寿司を取る行為自体は制御に一切関与しません。</p>
       <p>ガンプラの「1分以上静止待ち」対策（着地から3秒で継続判定に入る）も常時ONで入れてあります。未判定のまま固まることはありません。</p>
       <h3>ルール（ガンプラ式）</h3>
@@ -79,7 +102,7 @@ canvas{display:block;width:100%;height:100%}
       <h3>レーンと演出（継続）</h3>
       <ul>
         <li>レーンは画面の中で毎回同じ幅（中心±52px）を同じ速さで往復。皿は全皿同速のベルト式で流れます。</li>
-        <li>点線はレーンの真ん中（Uの底）に固定。ちょうど点線位置で取ると「ピッタリ！」の演出だけ（特典なし）。</li>
+        <li>レーンの左右の往復は、<b>画面の真ん中を中心に常に一定幅（220px）</b>です。山の状態で変化することはありません。</li><li><b>落下地点（Uの最下点）とタワーのてっぺんの距離は常に一定</b>です。積み上がるとレーンごと上に上がり、カメラもガンプラ積みと同じ式で追います。<b>レーンは塔のグラグラには連動しません</b>（基準はなめらかにだけ追い、落下中は凍結します）。</li><li><b>崩れたらズームアウト</b>して、皿の山全体を表示してから結果を出します（ガンプラ積みと同じ）。</li><li>候補（黄色枠）の皿の<b>中心から、細い白の点線</b>が真下に伸びます。その皿が実際に落ちる位置です。</li><li>点線はレーンの真ん中（Uの底）に固定。皿が<b>ちょうど点線の位置に来ると強く強調</b>され、そこで落とすと<b>強調のまま赤色</b>になって落ち、<b>着地したら元に戻ります</b>（＋「ピッタリ！」の演出。特典はなし）。</li>
         <li>皿の見た目は写真参考：斜めから見た浅い丸皿（楕円の皿＋下に縁と足）。見た目の高さ（約34px）を物理（16px）より大きくし、<b>上の皿が手前に重なる</b>ので、本物の皿の山のように見えます（見た目と物理は別）。</li>
         <li>積むほど画面が上へスクロールします。台はなく、カウンターの天板に直接積みます。</li>
       </ul>
@@ -90,9 +113,23 @@ canvas{display:block;width:100%;height:100%}
       <div class="priceRow"><span class="dot" style="background:#222"></span> 黒皿 ¥500</div>
       <div class="priceRow"><span class="dot" style="background:#ffd60a"></span> 金皿 ¥1,000 — 一番滑る</div>
       <h3>入っていないもの</h3>
-      <p>ガンプラの石化・落下距離スライダー・失敗時ズームアウト・ベスト記録は、この核モックには入れていません（必要なら後から足せます）。</p>
+      <p>ガンプラの石化・落下距離スライダー・ベスト記録は、この核モックには入れていません（必要なら後から足せます）。</p>
     </div>
     <div class="cardFoot"><button id="startBtn">スタート</button></div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="helpOverlay">
+  <div class="card">
+    <div class="cardHead"><h2>遊び方</h2><p>アニメで見られます（文字は少なめ）</p></div>
+    <div class="cardBody">
+      <canvas id="helpCanvas" width="340" height="300" style="width:100%;background:#fdf6ec;border-radius:10px;"></canvas>
+      <div id="helpCaption" style="text-align:center;font-size:17px;font-weight:800;margin:8px 0 2px;">真ん中に一番近い皿が候補</div>
+      <div style="display:flex;justify-content:space-around;font-size:14px;font-weight:700;margin-top:6px;">
+        <span>👆 タップで落とす</span><span>🍽 積んで会計アップ</span><span>💥 崩れたら終了</span>
+      </div>
+    </div>
+    <div class="cardFoot"><button id="helpCloseBtn">閉じる</button></div>
   </div>
 </div>
 
@@ -102,6 +139,19 @@ canvas{display:block;width:100%;height:100%}
     <div class="cardBody">
       <div class="resultBig" id="resultTotal">¥0</div>
       <div class="resultSub" id="resultCount">0 枚</div>
+      <div style="background:#fff3d6;border:2px solid #d4a017;border-radius:10px;padding:10px 12px;margin:12px 0;">
+        <div style="font-size:14px;">スカートの横幅：<b><span id="plateWVal2">96</span>px</b></div>
+        <input type="range" id="plateWSlider2" min="64" max="128" step="2" value="96" style="width:100%;margin:8px 0;">
+        <button id="plateWReset2" style="border:1px solid #b08a1e;background:#fff;border-radius:8px;padding:8px 12px;font-size:14px;font-weight:700;cursor:pointer;">デフォルト（96px）に戻す</button>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;margin-top:10px;">
+          <input type="checkbox" id="ghostChk2" checked style="width:20px;height:20px;">
+          <span><b>着地予測を表示する</b></span>
+        </label>
+        <div style="font-size:14px;margin-top:6px;">予測の色：
+          <label style="cursor:pointer;"><input type="radio" name="ghostColor2" id="ghostColorCand2" checked> 候補の皿の色</label>
+          <label style="cursor:pointer;margin-left:10px;"><input type="radio" name="ghostColor2" id="ghostColorWhite2"> 白色固定</label>
+        </div>
+      </div>
     </div>
     <div class="cardFoot"><button id="retryBtn">もう一度積む</button></div>
   </div>
@@ -111,7 +161,7 @@ canvas{display:block;width:100%;height:100%}
 (function(){
   var el=document.getElementById('bootStatus');
   window.addEventListener('error',function(e){
-    if(el){ el.textContent='エラー: '+(e.message||'不明なエラー')+' — 準備できませんでした v13'; el.style.color='#ffb3b3'; }
+    if(el){ el.textContent='エラー: '+(e.message||'不明なエラー')+' — 準備できませんでした v26'; el.style.color='#ffb3b3'; }
   });
 })();
 </script>
@@ -144,17 +194,19 @@ canvas{display:block;width:100%;height:100%}
   ];
   function pickPlateType(){ var r=Math.random(),acc=0; for(var i=0;i<PLATE_TYPES.length;i++){ acc+=PLATE_TYPES[i].prob; if(r<=acc) return PLATE_TYPES[i]; } return PLATE_TYPES[0]; }
   function pickNeta(){ return NETA_TYPES[Math.floor(Math.random()*NETA_TYPES.length)]; }
-  var PLATE_W=96, PLATE_H=16;
+  var PLATE_W=96, PLATE_H=16; // PLATE_W = default (the baseline)
+  var st_plateW=96; // current skirt width setting (slider, 64..128) — drives BOTH the drawing and the physics body
+  try{ var savedW = parseInt(localStorage.getItem('saraPlateW') || '96', 10); if(savedW >= 64 && savedW <= 128) st_plateW = savedW; }catch(e){}
 
   var W=0,H=0,DPR=1;
   var FLOOR_H=64; // set in resize: counter top sits at ~66% of canvas height (raised landing point)
 
-  // ================= ガンプラ積みv13 物理定数（そのまま） =================
+  // ================= ガンプラ積みv26 物理定数（そのまま） =================
   var GRAVITY=2400, PHYS_H=1/240, SOLVER_ITERS=8;
   var BIAS=0.2, SLOP_PX=0.4, MAX_VEL=1250, MAX_ANGVEL=9;
   var SLEEP_VEL=16, SLEEP_ANGVEL=0.25, SLEEP_TIME=0.35;
   var SETTLE_VEL=22, SETTLE_ANGVEL=0.30, SETTLE_TIME=0.35;
-  var FORCE_CONTINUE_TIME=3.0; // ガンプラv13の「静止待ち」対策：着地3秒で継続判定（皿タワーでは常時ON）
+  var FORCE_CONTINUE_TIME=3.0; // ガンプラv26の「静止待ち」対策：着地3秒で継続判定（皿タワーでは常時ON）
   var TIP_OVER_DEG=50, STACK_TIP_DEG=65;
 
   // ================= 状態 =================
@@ -166,31 +218,38 @@ canvas{display:block;width:100%;height:100%}
   var settleTimer=0, contactTimer=0, contactLanded=false;
   var dyingTimer=0, physAcc=0;
   var camera=0, cameraTarget=0;
+  var LANE_GAP=180; // world px: tower top -> U bottom point (the drop point). CONSTANT, Gunpla DROP_GAP style.
+  var viewScale=1, viewOffY=0, viewFrom=null, viewTo=null;
+  var ZOOM_DUR=1.0, WATCH_TIME=2.0, FIT_TOP=84, FIT_BOTTOM=24, FIT_WORLD_PAD=36; // Gunpla v12 values
   var floaters=[]; // {text,x(world),y(world),t,color}
   var st_time=0, st_lastTs=0;
 
   // ================= レーン（見た目だけ：制御には関与しない） =================
-  var U_R=80, U_ENTRY_Y=-40, U_BOTY=112;
+  var U_R=80, U_ENTRY_Y=-228, U_BOTY=112;
   var U_LV=U_BOTY-U_ENTRY_Y;
   var U_LEN=U_LV*2 + Math.PI*U_R;
   var D_BOTTOM=U_LV + Math.PI*U_R/2;
   var LANE_SPACING=58;
-  var SWAY_HALF=52, SWAY_PERIOD=4.6;
+  var SWAY_HALF=110, SWAY_PERIOD=4.6; // 往復幅220px（v26: 本人の希望で拡大。レーンの端が画面から見切れてもOK）
   var st_lanePlates=[];
   var st_hand=null;
   var st_sparks=[], st_texts=[], st_flashT=0, st_perfectCount=0;
   var PERFECT_WINDOW=16;
+  var st_redBody=null; // plate dropped exactly at the dotted line: stays emphasised in RED until it lands
+  var st_laneBaseY=0; // smoothed tower-top (world) the lane anchors to: the lane keeps the distance but never shakes with the tower's jiggle
   var HAND_REACH=0.16, HAND_RETRACT=0.26;
 
   function laneCx(){
     var ph=(st_time % SWAY_PERIOD)/SWAY_PERIOD;
     var tri = ph<0.5 ? (-1 + ph*4) : (1 - (ph-0.5)*4);
-    return W/2 + tri*SWAY_HALF;
+    return W/2 + tri*SWAY_HALF; // 往復の中心は画面の真ん中で固定。横移動は一切変化しない
   }
+  function laneOffY(){ return worldToScreenY(st_laneBaseY) - LANE_GAP - (U_BOTY + U_R); } // anchor the U's actual bottom point (arc centre + radius) to the SMOOTHED tower top
   function lanePos(d, cx){
-    if(d < U_LV){ return {x:cx-U_R, y:U_ENTRY_Y+d}; }
-    if(d < U_LV + Math.PI*U_R){ var t=(d-U_LV)/U_R; return {x:cx+U_R*Math.cos(Math.PI-t), y:U_BOTY+U_R*Math.sin(Math.PI-t)}; }
-    return {x:cx+U_R, y:U_BOTY-(d-U_LV-Math.PI*U_R)};
+    var oy = laneOffY();
+    if(d < U_LV){ return {x:cx-U_R, y:U_ENTRY_Y+d+oy}; }
+    if(d < U_LV + Math.PI*U_R){ var t=(d-U_LV)/U_R; return {x:cx+U_R*Math.cos(Math.PI-t), y:U_BOTY+U_R*Math.sin(Math.PI-t)+oy}; }
+    return {x:cx+U_R, y:U_BOTY-(d-U_LV-Math.PI*U_R)+oy};
   }
   function candidatePlate(){
     var best=null,bd=1e9;
@@ -201,7 +260,19 @@ canvas{display:block;width:100%;height:100%}
 
   // ================= 座標（ガンプラ方式：床上面が worldY=0、上は負） =================
   function floorScreenY(){ return H - FLOOR_H + camera; }
-  function worldToScreenY(wy){ return floorScreenY() + wy; }
+  function currentViewOffY(){ return (state === 'dying' || state === 'over') ? viewOffY : floorScreenY(); }
+  function currentViewScale(){ return (state === 'dying' || state === 'over') ? viewScale : 1; }
+  function worldToScreenY(wy){ return currentViewOffY() + wy; }
+  function computeFitView(){
+    var topY = 0, found = false, i, t;
+    for(i = 0; i < stack.length; i++){ t = aabbTop(stack[i]); if(!found || t < topY){ topY = t; found = true; } }
+    if(active){ t = aabbTop(active); if(!found || t < topY){ topY = t; found = true; } }
+    var towerH = found ? Math.max(0, -topY) : 0;
+    var avail = Math.max(120, H - FIT_TOP - FIT_BOTTOM);
+    var scale = Math.min(1, avail / (towerH + FLOOR_H + FIT_WORLD_PAD));
+    var offY = FIT_TOP + (towerH + FIT_WORLD_PAD * 0.5) * scale;
+    return {scale: scale, offY: offY};
+  }
   function normAngle(a){ while(a > Math.PI) a -= Math.PI * 2; while(a < -Math.PI) a += Math.PI * 2; return a; }
   function aabbHalfH(b){ var c=Math.abs(Math.cos(b.angle)), s=Math.abs(Math.sin(b.angle)); return s*b.w/2 + c*b.h/2; }
   function aabbHalfW(b){ var c=Math.cos(b.angle), s=Math.sin(b.angle); return Math.abs(c)*b.w/2 + Math.abs(s)*b.h/2; }
@@ -210,15 +281,15 @@ canvas{display:block;width:100%;height:100%}
   function towerTopY(){ var top=0; for(var i=0;i<stack.length;i++){ var t=aabbTop(stack[i]); if(t<top) top=t; } return top; }
   function towerHeightPx(){ return -towerTopY(); }
 
-  // ================= 剛体（ガンプラv13 makeBody / makeFloor） =================
+  // ================= 剛体（ガンプラv26 makeBody / makeFloor） =================
   function makeBody(type, x, y){
-    var m = PLATE_W * PLATE_H / 3000;
-    var I = m * (PLATE_W*PLATE_W + PLATE_H*PLATE_H) / 12;
+    var m = st_plateW * PLATE_H / 3000;
+    var I = m * (st_plateW*st_plateW + PLATE_H*PLATE_H) / 12;
     return {
-      id: nextBodyId++, entry: type, type: type, w: PLATE_W, h: PLATE_H,
+      id: nextBodyId++, entry: type, type: type, w: st_plateW, h: PLATE_H,
       x: x, y: y, vx: 0, vy: 0, angle: 0, va: 0,
       mass: m, invMass: 1/m, inertia: I, invI: 1/I,
-      radius: 0.5*Math.sqrt(PLATE_W*PLATE_W + PLATE_H*PLATE_H),
+      radius: 0.5*Math.sqrt(st_plateW*st_plateW + PLATE_H*PLATE_H),
       asleep: false, sleepTimer: 0, registered: false, isFloor: false,
       petrified: false, petriS: 0, mu: type.mu
     };
@@ -242,7 +313,7 @@ canvas{display:block;width:100%;height:100%}
     return {x: b.x + c*lx - s*ly, y: b.y + s*lx + c*ly};
   }
 
-  // ================= 衝突検出（ガンプラv13：面クリッピング方式、そのまま） =================
+  // ================= 衝突検出（ガンプラv26：面クリッピング方式、そのまま） =================
   function incidentFace(body, nx, ny){
     var c=Math.cos(body.angle), s=Math.sin(body.angle);
     var nlx = c*nx + s*ny, nly = -s*nx + c*ny;
@@ -314,7 +385,7 @@ canvas{display:block;width:100%;height:100%}
     return cs;
   }
 
-  // ================= ソルバ（ガンプラv13、そのまま。摩擦だけ皿同士の小さい方を使う） =================
+  // ================= ソルバ（ガンプラv26、そのまま。摩擦だけ皿同士の小さい方を使う） =================
   function applyImpulse(ct, px, py){
     var A=ct.a, B=ct.b;
     var imA=effInvM(A), iiA=effInvI(A), imB=effInvM(B), iiB=effInvI(B);
@@ -446,7 +517,7 @@ canvas{display:block;width:100%;height:100%}
       b.y += b.vy * h;
       b.angle = normAngle(b.angle + b.va * h);
       var sp2 = Math.sqrt(b.vx*b.vx + b.vy*b.vy);
-      // v13: 判定前の落下皿は眠らない（眠ると支え判定が見失うため）
+      // v26: 判定前の落下皿は眠らない（眠ると支え判定が見失うため）
       if(b !== active && hasContact[b.id] && sp2 < SLEEP_VEL && Math.abs(b.va) < SLEEP_ANGVEL){
         b.sleepTimer += h;
         if(b.sleepTimer >= SLEEP_TIME){ b.asleep = true; b.vx = 0; b.vy = 0; b.va = 0; }
@@ -456,7 +527,7 @@ canvas{display:block;width:100%;height:100%}
     }
   }
 
-  // ================= 判定（ガンプラv13 findSupport / resolveActive / checkActive / checkCollapse） =================
+  // ================= 判定（ガンプラv26 findSupport / resolveActive / checkActive / checkCollapse） =================
   function findSupport(b){
     var best = null, floorSupport = false;
     for(var i=0;i<lastContacts.length;i++){
@@ -468,7 +539,7 @@ canvas{display:block;width:100%;height:100%}
       if(!best || aabbTop(other) < aabbTop(best)) best = other;
     }
     if(!best){
-      // v13: 接触が一瞬消える場合の幾何フォールバック（真下・面の近さ±10px・横重なり12px以上）
+      // v26: 接触が一瞬消える場合の幾何フォールバック（真下・面の近さ±10px・横重なり12px以上）
       var bb = aabbBottom(b), bl = b.x - aabbHalfW(b), br = b.x + aabbHalfW(b);
       for(var j=0;j<stack.length;j++){
         var s = stack[j];
@@ -488,6 +559,7 @@ canvas{display:block;width:100%;height:100%}
     var sup = findSupport(b);
     var ok = angDeg <= TIP_OVER_DEG && (sup.body || (stack.length === 0 && onFloor)) && !(onFloor && stack.length > 0);
     if(!ok){ startDying(); return; }
+    if(st_redBody === b) st_redBody = null; // landed -> back to normal
     b.registered = true;
     stack.push(b);
     totalPrice += b.type.price;
@@ -514,7 +586,7 @@ canvas{display:block;width:100%;height:100%}
     if(activeHasContact()) contactLanded = true;
     if(contactLanded) contactTimer += dt;
     if(settleTimer >= SETTLE_TIME){ resolveActive(); return; }
-    // ガンプラv13対策を常時ON：着地から3秒経ったら、揺れていても継続判定に入る
+    // ガンプラv26対策を常時ON：着地から3秒経ったら、揺れていても継続判定に入る
     if(contactTimer >= FORCE_CONTINUE_TIME){ resolveActive(); return; }
   }
   function checkCollapse(){
@@ -536,7 +608,11 @@ canvas{display:block;width:100%;height:100%}
   }
   function startDying(){
     if(state === 'dying' || state === 'over') return;
+    st_redBody = null; // landed (failed) -> back to normal
     for(var i=0;i<bodies.length;i++){ bodies[i].asleep = false; bodies[i].sleepTimer = 0; }
+    viewFrom = {scale: 1, offY: floorScreenY()};
+    viewScale = 1; viewOffY = viewFrom.offY;
+    viewTo = computeFitView();
     state = 'dying';
     dyingTimer = 0;
     st_hand = null;
@@ -552,7 +628,7 @@ canvas{display:block;width:100%;height:100%}
   // ================= レーン進行＋手の演出（制御には関与しない） =================
   function stepLane(dt){
     if(state === 'moving' || state === 'falling'){
-      var beltSpeed = 78 + stack.length * 2.5; if(beltSpeed > 118) beltSpeed = 118;
+      var beltSpeed = 78; // 常に一定。皿の山の状態（枚数）は、レーンの動きに一切影響しない
       for(var i=0;i<st_lanePlates.length;i++){ st_lanePlates[i].d += beltSpeed * dt; }
       st_lanePlates = st_lanePlates.filter(function(p){ return p.d < U_LEN + 24; });
       st_lanePlates.sort(function(a,b){ return b.d - a.d; });
@@ -590,6 +666,7 @@ canvas{display:block;width:100%;height:100%}
     var bp = lanePos(D_BOTTOM, cx);
     if(Math.abs(cp.x - bp.x) <= PERFECT_WINDOW && Math.abs(cp.y - bp.y) <= 30){
       st_perfectCount++;
+      st_redBody = active;
       st_flashT = 0.6;
       for(var si=0; si<14; si++){ var ang = (si/14) * Math.PI * 2; var sp = 60 + Math.random() * 90; st_sparks.push({x: cp.x, y: cp.y - 6, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 40, life: 0.55, max: 0.55}); }
       st_texts.push({x: cp.x, y: cp.y - 34, vy: -46, life: 0.9, max: 0.9, text: 'ピッタリ！'});
@@ -613,10 +690,17 @@ canvas{display:block;width:100%;height:100%}
   function update(dt){
     st_time += dt;
     stepLane(dt);
-    // カメラ：タワーのてっぺんがレーンの下（画面y≈292）に見え続けるよう上スクロール
+    // レーンの基準：塔のてっぺんへ「なめらかに」だけ追う。落下中は凍結し、微小な揺れ（1.5px以下）は拾わない
+    // → レーンは距離を保つだけで、塔のグラグラには一切連動しない
+    if(state === 'moving'){
+      var ttY = towerTopY(), dY = ttY - st_laneBaseY;
+      if(Math.abs(dY) > 1.5) st_laneBaseY += dY * Math.min(1, dt * 4); // 1.5px以下の微小な揺れは拾わない（残差は最大1.5px、見た目に出ない）
+    }
+    // カメラ：ガンプラ積みv12の式そのまま（塔のルール＋落下地点＝U最下点の確保、dt*5で追従）
     if(state !== 'dying' && state !== 'over'){
-      cameraTarget = Math.max(0, towerHeightPx() + FLOOR_H + 292 - H);
-      camera += (cameraTarget - camera) * Math.min(1, dt * 2.2);
+      var laneNeed = towerHeightPx() + LANE_GAP + 20 + 150 + FLOOR_H - H;
+      cameraTarget = Math.max(0, towerHeightPx() - H * 0.40, laneNeed);
+      camera += (cameraTarget - camera) * Math.min(1, dt * 5);
       if(Math.abs(cameraTarget - camera) < 0.2) camera = cameraTarget;
     }
     for(var i=floaters.length-1;i>=0;i--){ floaters[i].t += dt; if(floaters[i].t > 1.1) floaters.splice(i, 1); }
@@ -630,7 +714,13 @@ canvas{display:block;width:100%;height:100%}
     if(state === 'moving' || state === 'falling') checkCollapse();
     if(state === 'dying'){
       dyingTimer += dt;
-      if(dyingTimer >= 2.0 || (dyingTimer >= 1.0 && allBodiesRest())){ active = null; gameOver(); }
+      var zt = Math.min(1, dyingTimer / ZOOM_DUR);
+      var ez = zt * zt * (3 - 2 * zt);
+      if(viewFrom && viewTo){
+        viewScale = viewFrom.scale + (viewTo.scale - viewFrom.scale) * ez;
+        viewOffY = viewFrom.offY + (viewTo.offY - viewFrom.offY) * ez;
+      }
+      if(dyingTimer >= WATCH_TIME || (dyingTimer >= ZOOM_DUR && allBodiesRest())){ active = null; gameOver(); }
     }
     updateHud();
   }
@@ -649,22 +739,30 @@ canvas{display:block;width:100%;height:100%}
   // as nesting, exactly like real sushi-plate stacks. Overlap order: the UPPER plate
   // is in front (bodies are drawn bottom-first, so each higher plate paints over the
   // one below). Physics/judgment stay Gunpla boxes — appearance only.
-  function drawPlateShape(type, withNeta, neta, isCand, priceText){
-    if(isCand){ ctx.strokeStyle='#ffd60a'; ctx.lineWidth=3; ctx.strokeRect(-56,-24,112,48); }
+  function drawPlateShape(type, withNeta, neta, isCand, priceText, isHot){
+    var rx = st_plateW / 2; // dish & skirt radius follows the width setting
+    var fr = rx + 8;
+    if(isCand){ ctx.strokeStyle='#ffd60a'; ctx.lineWidth=3; ctx.strokeRect(-fr,-24,fr*2,48); }
+    if(isHot){
+      // exactly at the dotted line: STRONG emphasis (pulsing double gold frame)
+      var pulse = 0.65 + 0.35 * Math.sin(st_time * 12);
+      ctx.strokeStyle='rgba(255,214,10,' + (0.45 * pulse).toFixed(3) + ')'; ctx.lineWidth=9; ctx.strokeRect(-fr-3,-27,(fr+3)*2,54);
+      ctx.strokeStyle='#ffe45e'; ctx.lineWidth=3.5; ctx.strokeRect(-fr,-24,fr*2,48);
+    }
     // soft shadow
-    ctx.fillStyle='rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(0,16,44,4,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(0,16,rx*0.92,4,0,0,Math.PI*2); ctx.fill();
     // foot ring (mostly hidden inside the plate below when stacked)
-    ctx.fillStyle=type.rim; ctx.beginPath(); ctx.ellipse(0,12,17,4.5,0,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle=type.fill; ctx.beginPath(); ctx.ellipse(0,11,15,3.8,0,0,Math.PI*2); ctx.fill();
-    // rim skirt: the plate's side wall hanging below the dish edge
-    ctx.fillStyle=type.rim; ctx.beginPath(); ctx.ellipse(0,3,48,13,0,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle=type.fill; ctx.beginPath(); ctx.ellipse(0,1.5,48,13,0,0,Math.PI); ctx.fill();
+    ctx.fillStyle=type.rim; ctx.beginPath(); ctx.ellipse(0,12,rx*0.35,4.5,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=type.fill; ctx.beginPath(); ctx.ellipse(0,11,rx*0.31,3.8,0,0,Math.PI*2); ctx.fill();
+    // rim skirt: the plate's side wall hanging below the dish edge — its width IS the setting
+    ctx.fillStyle=type.rim; ctx.beginPath(); ctx.ellipse(0,3,rx,13,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=type.fill; ctx.beginPath(); ctx.ellipse(0,1.5,rx,13,0,0,Math.PI); ctx.fill();
     // dish top
     ctx.fillStyle=type.fill; ctx.strokeStyle=type.rim; ctx.lineWidth=1.6;
-    ctx.beginPath(); ctx.ellipse(0,0,48,13,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0,0,rx,13,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
     // shallow hollow
-    ctx.fillStyle='rgba(0,0,0,.06)'; ctx.beginPath(); ctx.ellipse(0,-1,36,8.5,0,0,Math.PI*2); ctx.fill();
-    ctx.strokeStyle='rgba(0,0,0,.14)'; ctx.lineWidth=1; ctx.beginPath(); ctx.ellipse(0,-1,36,8.5,0,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle='rgba(0,0,0,.06)'; ctx.beginPath(); ctx.ellipse(0,-1,rx*0.75,8.5,0,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,.14)'; ctx.lineWidth=1; ctx.beginPath(); ctx.ellipse(0,-1,rx*0.75,8.5,0,0,Math.PI*2); ctx.stroke();
     if(withNeta && neta){
       ctx.fillStyle='#ffffff'; ctx.beginPath(); ctx.ellipse(0,-4,19,5.5,0,0,Math.PI*2); ctx.fill();
       ctx.fillStyle=neta.fill; ctx.strokeStyle='rgba(0,0,0,.25)';
@@ -705,8 +803,9 @@ canvas{display:block;width:100%;height:100%}
     var grad = ctx.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, '#2b1a0e'); grad.addColorStop(0.55, '#4a2e17'); grad.addColorStop(1, '#1e130a');
     ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
     var cx = laneCx();
-    // U lane track (cut off at the top of the screen)
-    ctx.save();
+    var inView = (state === 'dying' || state === 'over');
+    // U lane track (cut off at the top of the screen) — hidden while the collapse zoom shows the whole tower
+    if(!inView){ ctx.save();
     ctx.strokeStyle = '#111'; ctx.lineWidth = 30; ctx.lineCap = 'round';
     ctx.beginPath();
     for(var i=0;i<=90;i++){ var pp = lanePos(U_LEN * i / 90, cx); if(i === 0) ctx.moveTo(pp.x, pp.y + 4); else ctx.lineTo(pp.x, pp.y + 4); }
@@ -715,32 +814,60 @@ canvas{display:block;width:100%;height:100%}
     ctx.beginPath();
     for(var k=0;k<=90;k++){ var pq = lanePos(U_LEN * k / 90, cx); if(k === 0) ctx.moveTo(pq.x, pq.y + 4); else ctx.lineTo(pq.x, pq.y + 4); }
     ctx.stroke();
-    ctx.restore();
+    ctx.restore(); }
     var bp = lanePos(D_BOTTOM, cx);
-    ctx.font = 'bold 11px system-ui'; ctx.fillStyle = 'rgba(255,214,10,.95)'; ctx.textAlign = 'left';
-    ctx.fillText('▼点線', bp.x + 8, bp.y + 32); ctx.textAlign = 'center';
+    if(!inView){ ctx.font = 'bold 11px system-ui'; ctx.fillStyle = 'rgba(255,214,10,.95)'; ctx.textAlign = 'left';
+    ctx.fillText('▼点線', bp.x + 8, bp.y + 32); ctx.textAlign = 'center'; }
+    // world (counter + tower) inside the view transform — identity during play, zoom-out on collapse
+    var vs = currentViewScale(), voy = currentViewOffY();
+    ctx.save();
+    ctx.translate(W / 2, voy); ctx.scale(vs, vs); ctx.translate(-W / 2, -voy);
     // counter (plates stack directly on its top)
-    var counterSy = floorScreenY();
+    var counterSy = worldToScreenY(0);
     ctx.fillStyle = '#a1887f'; ctx.fillRect(0, counterSy, W, 10);
-    ctx.fillStyle = '#6d4c41'; ctx.fillRect(0, counterSy + 10, W, H - counterSy);
+    ctx.fillStyle = '#6d4c41'; ctx.fillRect(0, counterSy + 10, W, FLOOR_H + 600);
     ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.font = '11px system-ui'; ctx.textAlign = 'left';
     if(counterSy < H - 24) ctx.fillText('カウンター', 10, counterSy + 26);
     // dotted line: fixed at the lane centre
     var cand = candidatePlate();
-    if(state !== 'title'){
+    if(state !== 'title' && !inView){
       var flash = st_flashT > 0;
+      var candHot = false;
+      if(cand){ var chp = lanePos(cand.d, cx); candHot = Math.abs(chp.x - bp.x) <= PERFECT_WINDOW && Math.abs(chp.y - bp.y) <= 30; }
       ctx.save();
-      ctx.strokeStyle = flash ? 'rgba(255,230,80,1)' : 'rgba(255,214,10,.55)';
-      ctx.lineWidth = flash ? 4 : 2;
+      if(st_redBody){ ctx.strokeStyle = 'rgba(255,45,45,.95)'; ctx.lineWidth = 4; }
+      else if(flash || candHot){ ctx.strokeStyle = 'rgba(255,230,80,1)'; ctx.lineWidth = 4; }
+      else { ctx.strokeStyle = 'rgba(255,214,10,.55)'; ctx.lineWidth = 2; }
       ctx.setLineDash([4, 6]);
       ctx.beginPath(); ctx.moveTo(bp.x, bp.y + 18); ctx.lineTo(bp.x, worldToScreenY(towerTopY())); ctx.stroke();
       ctx.restore();
+      // candidate's own drop line: thin white dotted line from the candidate plate's centre straight down
+      if(state === 'moving' && cand){
+        var cwp = lanePos(cand.d, cx);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,.8)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 5]);
+        ctx.beginPath(); ctx.moveTo(cwp.x, cwp.y + 12); ctx.lineTo(cwp.x, worldToScreenY(towerTopY())); ctx.stroke();
+        ctx.restore();
+      }
     }
     // tower plates (world -> screen)
     for(var m=0;m<bodies.length;m++){
       var b = bodies[m];
       ctx.save(); ctx.translate(b.x, worldToScreenY(b.y)); ctx.rotate(b.angle);
+      if(b === st_redBody){
+        ctx.strokeStyle='rgba(255,45,45,.35)'; ctx.lineWidth=9; ctx.strokeRect(-59,-27,118,54);
+        ctx.strokeStyle='#ff2d2d'; ctx.lineWidth=3.5; ctx.strokeRect(-56,-24,112,48);
+      }
       drawPlateShape(b.type, false, null, false, '¥' + b.type.price);
+      ctx.restore();
+    }
+    // landing-prediction ghost plate (semi-transparent, no collision, tappable moments only)
+    var gp = ghostPos();
+    if(gp){
+      ctx.save(); ctx.translate(gp.x, worldToScreenY(gp.wy)); ctx.globalAlpha = 0.35;
+      drawPlateShape(gp.type, false, null, false, null, false);
       ctx.restore();
     }
     // perfect sparkles + texts (screen space)
@@ -748,22 +875,144 @@ canvas{display:block;width:100%;height:100%}
     for(var txi=0;txi<st_texts.length;txi++){ var tx2 = st_texts[txi]; ctx.save(); ctx.globalAlpha = Math.max(0, tx2.life / tx2.max); ctx.fillStyle = '#ffe45e'; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 3; ctx.font = 'bold 17px system-ui'; ctx.textAlign = 'center'; ctx.strokeText(tx2.text, tx2.x, tx2.y); ctx.fillText(tx2.text, tx2.x, tx2.y); ctx.restore(); }
     // floaters (world space)
     for(var fi=0;fi<floaters.length;fi++){ var fl = floaters[fi]; ctx.save(); ctx.globalAlpha = Math.max(0, 1 - fl.t / 1.1); ctx.fillStyle = fl.color; ctx.font = 'bold 15px system-ui'; ctx.textAlign = 'center'; ctx.fillText(fl.text, fl.x, worldToScreenY(fl.y) - fl.t * 34); ctx.restore(); }
+    ctx.restore();
     // lane sushi
-    for(var t3=0;t3<st_lanePlates.length;t3++){
+    if(!inView) for(var t3=0;t3<st_lanePlates.length;t3++){
       var lp = st_lanePlates[t3]; var pos = lanePos(lp.d, cx);
       if(pos.y < -30 || pos.y > H + 30) continue;
+      var isHotLp = false;
+      if(lp === cand && state !== 'title'){
+        var hp = lanePos(lp.d, cx);
+        isHotLp = Math.abs(hp.x - bp.x) <= PERFECT_WINDOW && Math.abs(hp.y - bp.y) <= 30;
+      }
       ctx.save(); ctx.translate(pos.x, pos.y - 6);
-      drawPlateShape(lp.type, true, lp.neta, lp === cand && state !== 'title', null);
+      drawPlateShape(lp.type, true, lp.neta, lp === cand && state !== 'title', null, isHotLp);
       ctx.restore();
     }
-    drawHand();
+    if(!inView) drawHand();
   }
   function loopFn(ts){
     if(!st_lastTs) st_lastTs = ts;
     var dt = Math.min(0.033, (ts - st_lastTs) / 1000); st_lastTs = ts;
+    if(st_helpOpen){ drawHelp(dt); requestAnimationFrame(loopFn); return; }
     if(state !== 'title') update(dt); else { st_time += dt; stepLane(dt); }
     drawFrame();
     requestAnimationFrame(loopFn);
+  }
+
+  // ================= アニメーション付きヘルプ（文字少なめ） =================
+  var st_helpOpen = false, st_helpT = 0, st_helpFrames = 0, st_helpPhase = -1, st_helpFlow = 0, st_helpTaken = null;
+  var helpOverlay = document.getElementById('helpOverlay');
+  var helpCtx = document.getElementById('helpCanvas').getContext('2d');
+  function openHelp(){ st_helpOpen = true; st_helpT = 0; st_helpPhase = -1; st_helpTaken = null; helpOverlay.classList.remove('hidden'); }
+  function closeHelp(){ st_helpOpen = false; helpOverlay.classList.add('hidden'); }
+  document.getElementById('helpCloseBtn').addEventListener('click', closeHelp);
+  document.getElementById('helpAnimBtn').addEventListener('click', openHelp);
+  var HELP_COLORS = [
+    {fill:'#f8f8f8', rim:'#c9c9c9', neta:'#ef476f'},
+    {fill:'#3a86ff', rim:'#1d5fd1', neta:'#ff9f1c'},
+    {fill:'#ef476f', rim:'#c9184a', neta:'#ffd60a'},
+    {fill:'#ffd60a', rim:'#d4a017', neta:'#ef476f'},
+    {fill:'#f8f8f8', rim:'#c9c9c9', neta:'#3a86ff'},
+    {fill:'#232323', rim:'#000000', neta:'#ffd60a'}
+  ];
+  var H_R = 46, H_CY = 64, H_LV = 110, H_LEN = H_LV * 2 + Math.PI * H_R, H_BOT = H_LV + Math.PI * H_R / 2;
+  function helpLanePos(d, cx){
+    if(d < H_LV) return {x: cx - H_R, y: -46 + d};
+    if(d < H_LV + Math.PI * H_R){ var t = (d - H_LV) / H_R; return {x: cx + H_R * Math.cos(Math.PI - t), y: H_CY + H_R * Math.sin(Math.PI - t)}; }
+    return {x: cx + H_R, y: H_CY - (d - H_LV - Math.PI * H_R)};
+  }
+  function helpPlate(x, y, c, alpha, neta){
+    var g = helpCtx;
+    g.save(); g.globalAlpha = alpha;
+    g.fillStyle = c.rim; g.beginPath(); g.ellipse(x, y + 3, 30, 8, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = c.fill; g.strokeStyle = c.rim; g.lineWidth = 1.2;
+    g.beginPath(); g.ellipse(x, y, 30, 8, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    if(neta){ g.fillStyle = c.neta; g.beginPath(); g.ellipse(x, y - 4, 13, 4, 0, 0, Math.PI * 2); g.fill(); }
+    g.restore();
+  }
+  function drawHelp(dt){
+    st_helpFrames++;
+    st_helpT += dt;
+    var T = 5.4, t = st_helpT % T;
+    var phase = t < 2.2 ? 0 : (t < 2.9 ? 1 : (t < 3.6 ? 2 : 3));
+    if(phase !== st_helpPhase){
+      st_helpPhase = phase;
+      if(phase === 0) st_helpTaken = null;
+      var cap = ['真ん中に一番近い皿が候補', 'タップ！', '落として積む', '崩れたら終了'][phase];
+      document.getElementById('helpCaption').textContent = cap;
+    }
+    if(phase === 0) st_helpFlow += 44 * dt;
+    var g = helpCtx, HW = 340, HH = 300;
+    g.clearRect(0, 0, HW, HH);
+    // lane sway (slow triangle)
+    var ph = (st_helpT % 3.6) / 3.6, tri = ph < 0.5 ? -1 + ph * 4 : 3 - ph * 4;
+    var cx = 170 + tri * 26;
+    // counter
+    g.fillStyle = '#8a5a2b'; g.fillRect(0, 272, HW, 28);
+    g.fillStyle = '#a9713d'; g.fillRect(0, 272, HW, 5);
+    // tower (3 plates, 4 after the drop lands; wobble in phase 3)
+    var towerN = (phase >= 3 || (phase === 2 && t >= 3.45)) ? 4 : 3;
+    g.save();
+    if(phase === 3){ var wob = Math.sin((t - 3.6) * 16) * 0.035 * Math.max(0, 1 - (t - 3.6) / 1.6); g.translate(170, 272); g.rotate(wob); g.translate(-170, -272); }
+    for(var i = 0; i < towerN; i++) helpPlate(170, 264 - i * 13, HELP_COLORS[i % HELP_COLORS.length], 1, false);
+    g.restore();
+    var towerTopY = 264 - (3 - 1) * 13; // resting level of the NEXT plate while towerN==3
+    // lane path
+    g.strokeStyle = '#8a5a2b'; g.lineWidth = 6; g.beginPath();
+    g.moveTo(cx - H_R, -4); g.lineTo(cx - H_R, H_CY); g.arc(cx, H_CY, H_R, Math.PI, 0, true); g.lineTo(cx + H_R, -4); g.stroke();
+    // lane plates + candidate
+    var plates = [], cand = null, candDist = 1e9;
+    for(var k = 0; k < 6; k++){
+      var d = ((k * 62 + st_helpFlow) % (H_LEN + 40) + H_LEN + 40) % (H_LEN + 40) - 20;
+      var pos = helpLanePos(d, cx);
+      plates.push({d: d, pos: pos, c: HELP_COLORS[k % HELP_COLORS.length]});
+      var dd = Math.abs(d - H_BOT);
+      if(dd < candDist){ candDist = dd; cand = plates[plates.length - 1]; }
+    }
+    if(phase === 1 && !st_helpTaken) st_helpTaken = {x: cand.pos.x, y: cand.pos.y, c: cand.c, d: cand.d};
+    var bp = helpLanePos(H_BOT, cx);
+    // gold dotted line (lane centre) + white dotted line (candidate)
+    g.save();
+    g.strokeStyle = '#d4a017'; g.lineWidth = 2; g.setLineDash([4, 5]);
+    g.beginPath(); g.moveTo(bp.x, bp.y + 10); g.lineTo(bp.x, 238); g.stroke();
+    if(phase === 0 && cand){
+      g.strokeStyle = 'rgba(160,160,160,.9)'; g.lineWidth = 1; g.setLineDash([3, 4]);
+      g.beginPath(); g.moveTo(cand.pos.x, cand.pos.y + 8); g.lineTo(cand.pos.x, 238); g.stroke();
+      // ghost plate at tower-top height
+      helpPlate(cand.pos.x, 238, cand.c, 0.35, false);
+    }
+    g.restore();
+    for(var m = 0; m < plates.length; m++){
+      var pl = plates[m];
+      if(st_helpTaken && phase >= 1 && pl.d === st_helpTaken.d) continue; // taken by the hand
+      if(pl.pos.y < -24 || pl.pos.y > 150) continue;
+      helpPlate(pl.pos.x, pl.pos.y, pl.c, 1, true);
+      if(phase === 0 && pl === cand){ g.strokeStyle = '#ffd60a'; g.lineWidth = 3; g.strokeRect(pl.pos.x - 36, pl.pos.y - 16, 72, 32); }
+    }
+    // hand + falling plate
+    if(phase === 1 && st_helpTaken){
+      var hp2 = Math.min(1, (t - 2.2) / 0.35);
+      var hx = 350 + (st_helpTaken.x + 16 - 350) * hp2;
+      g.fillStyle = '#f2c49b'; g.strokeStyle = '#c98d5f'; g.lineWidth = 1.5;
+      g.beginPath(); g.ellipse(hx, st_helpTaken.y - 4, 13, 9, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      if(hp2 > 0.7) helpPlate(st_helpTaken.x, st_helpTaken.y, st_helpTaken.c, 1, true);
+    }
+    if(phase === 2 && st_helpTaken){
+      var ft = Math.min(1, (t - 2.9) / 0.55);
+      var fy = st_helpTaken.y + (238 - st_helpTaken.y) * ft * ft;
+      helpPlate(st_helpTaken.x, fy, st_helpTaken.c, 1, false);
+      var hx2 = st_helpTaken.x + 16 + (350 - st_helpTaken.x) * Math.min(1, (t - 2.9) / 0.3);
+      g.fillStyle = '#f2c49b'; g.strokeStyle = '#c98d5f';
+      g.beginPath(); g.ellipse(hx2, st_helpTaken.y - 4, 13, 9, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = st_helpTaken.c.neta; g.beginPath(); g.ellipse(hx2 - 4, st_helpTaken.y - 8, 10, 4, 0, 0, Math.PI * 2); g.fill();
+    }
+    if(phase === 3){
+      g.fillStyle = '#e63946'; g.font = 'bold 20px system-ui'; g.textAlign = 'center';
+      g.globalAlpha = Math.max(0, 1 - (t - 3.6) / 1.2);
+      g.fillText('+¥200', 170, 210 - (t - 3.6) * 18);
+      g.globalAlpha = 1;
+    }
   }
 
   // ================= 進行管理 =================
@@ -774,8 +1023,9 @@ canvas{display:block;width:100%;height:100%}
     settleTimer = 0; contactTimer = 0; contactLanded = false;
     dyingTimer = 0; physAcc = 0;
     camera = 0; cameraTarget = 0;
+    viewScale = 1; viewOffY = H - FLOOR_H; viewFrom = null; viewTo = null;
     floaters = [];
-    st_hand = null; st_sparks = []; st_texts = []; st_flashT = 0; st_perfectCount = 0;
+    st_hand = null; st_sparks = []; st_texts = []; st_flashT = 0; st_perfectCount = 0; st_redBody = null; st_laneBaseY = 0;
     floorBody = makeFloor();
     st_lanePlates = [];
     for(var d=0; d<U_LEN; d+=LANE_SPACING) st_lanePlates.push(makeLanePlate(d));
@@ -795,19 +1045,86 @@ canvas{display:block;width:100%;height:100%}
 
   document.getElementById('startBtn').addEventListener('click', function(){ titleOverlay.classList.add('hidden'); resetGame(); state = 'moving'; });
   document.getElementById('retryBtn').addEventListener('click', function(){ resultOverlay.classList.add('hidden'); resetGame(); state = 'moving'; });
-  document.getElementById('helpBtn').addEventListener('click', function(){ titleOverlay.classList.remove('hidden'); });
+  document.getElementById('helpBtn').addEventListener('click', function(){ openHelp(); });
   document.getElementById('dropBtn').addEventListener('click', function(e){ e.stopPropagation(); doDrop(); });
   canvasEl.addEventListener('pointerdown', function(){ doDrop(); });
   document.addEventListener('touchmove', function(e){ var t = e.target; var inCard = t.closest && t.closest('.cardBody'); if(!inCard) e.preventDefault(); }, {passive: false});
   window.addEventListener('resize', function(){ resizeCanvas(); });
 
   // debug/test hook (used by automated checks)
-  window.__saraV13 = function(){ var c = candidatePlate(); var cp = c ? lanePos(c.d, laneCx()) : null; return {state: state, count: stack.length, total: totalPrice, camera: Math.round(camera), bodies: bodies.length, candX: cp ? Math.round(cp.x) : -1, bottomX: Math.round(lanePos(D_BOTTOM, laneCx()).x), perfect: st_perfectCount, hand: !!st_hand, topWy: Math.round(towerTopY())}; };
+  var st_ghost = true; // landing-prediction ghost plate (trial feature, switchable before start)
+  try{ if(localStorage.getItem('saraGhost') === '0') st_ghost = false; }catch(e){}
+  // Predicted resting spot of the candidate if dropped right now. Returns null whenever the
+  // prediction must be hidden: switch off, not in the tappable state, hand busy, or a plate
+  // is falling / being judged (active). The ghost has NO collision — drawing only.
+  function ghostPos(){
+    if(!st_ghost || state !== 'moving' || active || st_hand) return null;
+    var c = candidatePlate(); if(!c) return null;
+    var cp = lanePos(c.d, laneCx());
+    // y is FIXED at the top of the tower's topmost plate (towerTopY; 0 = counter when empty).
+    // No support search: the ghost only slides sideways at one height, so it never jumps in steps.
+    return {x: cp.x, wy: towerTopY() - PLATE_H/2, type: st_ghostColor === 'white' ? GHOST_WHITE_TYPE : c.type};
+  }
+  var st_ghostColor = 'cand'; // ghost colour: 'cand' = candidate's plate colour, 'white' = fixed white
+  try{ if(localStorage.getItem('saraGhostColor') === 'white') st_ghostColor = 'white'; }catch(e){}
+  var GHOST_WHITE_TYPE = {id:'ghostwhite', label:'白', price:0, fill:'#ffffff', rim:'#c9c9c9', text:'#333', mu:0.5, prob:0};
+  function setGhostColor(mode){
+    st_ghostColor = (mode === 'white') ? 'white' : 'cand';
+    try{ localStorage.setItem('saraGhostColor', st_ghostColor); }catch(e){}
+    var pairs = [['ghostColorCand','ghostColorWhite'],['ghostColorCand2','ghostColorWhite2']];
+    for(var i=0;i<pairs.length;i++){
+      var rc = document.getElementById(pairs[i][0]), rw = document.getElementById(pairs[i][1]);
+      if(rc) rc.checked = st_ghostColor === 'cand';
+      if(rw) rw.checked = st_ghostColor === 'white';
+    }
+  }
+  function setGhost(on){
+    st_ghost = !!on;
+    try{ localStorage.setItem('saraGhost', st_ghost ? '1' : '0'); }catch(e){}
+    var a = document.getElementById('ghostChk'), b2 = document.getElementById('ghostChk2');
+    if(a) a.checked = st_ghost;
+    if(b2) b2.checked = st_ghost;
+  }
+  function setPlateW(v){
+    st_plateW = Math.max(64, Math.min(128, v|0));
+    try{ localStorage.setItem('saraPlateW', String(st_plateW)); }catch(e){}
+    var ids = [['plateWSlider','plateWVal'],['plateWSlider2','plateWVal2']];
+    for(var i=0;i<ids.length;i++){
+      var sl = document.getElementById(ids[i][0]), lb = document.getElementById(ids[i][1]);
+      if(sl) sl.value = st_plateW;
+      if(lb) lb.textContent = st_plateW;
+    }
+  }
+  (function(){
+    var pairs = [['plateWSlider','plateWReset'],['plateWSlider2','plateWReset2']];
+    for(var i=0;i<pairs.length;i++){
+      (function(slId, rsId){
+        var sl = document.getElementById(slId), rs = document.getElementById(rsId);
+        if(sl) sl.addEventListener('input', function(){ setPlateW(parseInt(sl.value,10)); });
+        if(rs) rs.addEventListener('click', function(){ setPlateW(96); });
+      })(pairs[i][0], pairs[i][1]);
+    }
+    setPlateW(st_plateW);
+    var g1 = document.getElementById('ghostChk'), g2 = document.getElementById('ghostChk2');
+    if(g1) g1.addEventListener('change', function(){ setGhost(g1.checked); });
+    if(g2) g2.addEventListener('change', function(){ setGhost(g2.checked); });
+    setGhost(st_ghost);
+    var rcIds = ['ghostColorCand','ghostColorCand2'], rwIds = ['ghostColorWhite','ghostColorWhite2'];
+    for(var gi=0; gi<2; gi++){
+      (function(rc, rw){
+        var ec = document.getElementById(rc), ew = document.getElementById(rw);
+        if(ec) ec.addEventListener('change', function(){ if(ec.checked) setGhostColor('cand'); });
+        if(ew) ew.addEventListener('change', function(){ if(ew.checked) setGhostColor('white'); });
+      })(rcIds[gi], rwIds[gi]);
+    }
+    setGhostColor(st_ghostColor);
+  })();
+  window.__saraV26 = function(){ var c = candidatePlate(); var cp = c ? lanePos(c.d, laneCx()) : null; return {state: state, count: stack.length, total: totalPrice, camera: Math.round(camera), bodies: bodies.length, candX: cp ? Math.round(cp.x) : -1, bottomX: Math.round(lanePos(D_BOTTOM, laneCx()).x), perfect: st_perfectCount, hand: !!st_hand, topWy: Math.round(towerTopY()), redFall: !!st_redBody, laneBottomY: Math.round(lanePos(D_BOTTOM, laneCx()).y), towerTopScreenY: Math.round(worldToScreenY(towerTopY())), gapPx: Math.round(worldToScreenY(towerTopY()) - lanePos(D_BOTTOM, laneCx()).y), gapBasePx: Math.round(worldToScreenY(st_laneBaseY) - lanePos(D_BOTTOM, laneCx()).y), viewScale: currentViewScale(), viewTargetScale: viewTo ? viewTo.scale : null, plateW: st_plateW, ghostOn: st_ghost, ghostColor: st_ghostColor, helpOpen: st_helpOpen, helpFrames: st_helpFrames, ghost: (function(){ var g = ghostPos(); return g ? Math.round(g.x) + ',' + Math.round(g.wy) : null; })(), plateBodyW: (function(){ for(var i=bodies.length-1;i>=0;i--){ if(bodies[i].entry) return bodies[i].w; } return 0; })() }; };
 
   try{
     resizeCanvas(); resetGame(); state = 'title';
     requestAnimationFrame(loopFn);
-    if(bootEl) bootEl.textContent = '準備OK — 皿タワー v13';
+    if(bootEl) bootEl.textContent = '準備OK — 皿タワー v26';
     setTimeout(function(){ if(bootEl) bootEl.style.display = 'none'; }, 1800);
   }catch(err){
     if(bootEl){ bootEl.textContent = '初期化エラー: ' + (err && err.message ? err.message : err); bootEl.style.color = '#ffb3b3'; }

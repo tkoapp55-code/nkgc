@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>猫も飛べるはず v46</title>
+<title>猫も飛べるはず v47</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{
@@ -36,6 +36,8 @@
   .collectBox{margin-top:10px;background:rgba(255,255,255,.55);border-radius:12px;padding:8px 4px 4px;text-align:center}
   .collectTitle{font-size:13px;font-weight:700;color:#5a4632}
   #collectionCanvas{width:100%;max-width:312px;height:auto}
+  #helpCanvas{width:100%;max-width:312px;height:auto;display:block;margin:2px auto 6px;background:#bfe6f7;border-radius:12px}
+  .helpIcons{font-size:13px;line-height:1.9;text-align:left;margin:2px 0 0}
   .stat b{color:#e2543e;font-size:21px}
   .small{font-size:12px;color:#7d8a94}
   #hudVersion{position:absolute;top:8px;right:10px;z-index:5;background:rgba(32,80,110,.85);color:#fff;font-size:12px;font-weight:900;border-radius:999px;padding:3px 10px;pointer-events:none}
@@ -44,28 +46,23 @@
 <body>
 <div id="wrap">
   <canvas id="game"></canvas>
-  <div id="hudVersion">v46</div>
+  <div id="hudVersion">v47</div>
 
   <div class="overlay" id="titleScreen">
     <div class="card">
       <div class="cardScroll">
-      <span class="ver">v46 ・ 核だけ試作</span>
+      <span class="ver">v47 ・ 核だけ試作</span>
       <h1>🐱 猫も飛べるはず</h1>
       <p class="center">スピッツ『空も飛べるはず』をもじった<br>タイトルから作ったバカゲーです。</p>
-      <p><b>押しっぱなし</b>で、猫のしっぽがヘリコプターみたいに回って<b>上昇</b>。<br>
-      <b>離す</b>と手足を広げて<b>ふわり降下</b>。<br>
-      上昇中はお尻から<b>白い噴射</b>が出ます（落下中は出ません）。</p>
-      <p>・⏱️<b>エネルギーメーター</b>つき。プロペラを回している間（押しっぱなし中）だけエネルギーが減っていく<br>
-      ・🐟空飛ぶ焼き魚は<b>エネルギー+10回復</b>（得点ではなくなった）。エネルギーの上限は最初50で、🎈子猫を助ける（着地させる）と<b>上限が+10</b>伸びる<br>
-      ・エネルギーゼロで<b>ガス欠</b>。タップしないと<b>通常と同じ速さで落下</b>。<b>タップのたびにお尻から噴射して少し跳ねる</b>（連打すると跳ねが弱まって、落下が遅れる程度。長押しは無意味）<br>
-      ・屋根に<b>着地したらゲーム終了</b>（カラスに当たっても終了）<br>
-      ・カラスをギリギリでかわすと +30点<br>
-      ・距離が進むほどカラスが少しずつ増えます（300mで頭打ち、それ以上は増えません）<br>
-      ・🎈風船子猫に触れると、風船は上へ飛んでいき、子猫はしっぽをプロペラみたいに回しながら屋根へゆっくり着地（+200点）<br>
-      ・🍬<b>ちゅ～る</b>を取ると一定時間<b>無敵</b>（カラスをはね飛ばす）。効果中は<b>エネルギーを消費せず</b>、徐々に回復していく（合計+100ぶん）<br>
-      ・📦<b>段ボール</b>は<b>2段階</b>まで装備（1つ目＝胴回り、2つ目＝兜）。カラスに当たると1段階ずつ外れて落ちるだけ（着地は防げない）</p>
-      <p class="small">※v46の変更は海のシーンの粒子です（本人の指定）：海ゾーンでは桜の花びらと木の葉は新しく出ないようにしました（既に舞っている分の余韻はそのまま残ります）。雨と雪は海でも今まで通りです。この枠の中は上下にスクロールできます<br>
-      ※タイトル以外は全部「解釈値」：上昇速度 -315px/秒（押した瞬間にそのまま）／ 落下は最大 300px/秒まで ／ 当たり判定は猫 中心から半径29px</p>
+      <canvas id="helpCanvas" width="312" height="176"></canvas>
+      <p class="helpIcons">🐟 魚＝エネルギー+10<br>
+      🎈 子猫＝助けると上限+10・200点<br>
+      ✨ ちゅ～る＝無敵＆回復<br>
+      📦 段ボール＝カラス1回ぶん守る（2段階まで）<br>
+      🧅 玉ねぎ＝燃費×5。さける<br>
+      🐦 カラスと屋根＝当たると終了</p>
+      <p class="small">※v47の変更はヘルプです（本人の指定）：テストプレイで文章が読まれないので、文章のヘルプをやめて、動きで分かるアニメーション＋短い言葉だけにしました<br>
+      ※タイトル以外は全部「解釈値」です</p>
       </div>
       <div class="collectBox"><div class="collectTitle">🐾 子猫コレクション <b id="collectionCount">0/10</b></div><canvas id="collectionCanvas" width="312" height="118"></canvas></div>
       <button class="btn" id="startBtn">▶ 飛んでみる</button>
@@ -75,7 +72,7 @@
   <div class="overlay" id="resultScreen" style="display:none">
     <div class="card">
       <div class="cardScroll">
-      <span class="ver">v46 ・ 結果</span>
+      <span class="ver">v47 ・ 結果</span>
       <h2 id="resultTitle">ドンッ！💥</h2>
       <p class="center" id="resultReason">カラスに当たった…</p>
       <div class="stat">
@@ -551,6 +548,7 @@ function update(now){
     if(balloonY<-80) balloonMode='gone';
   }
   draw();
+  if(state==='title'){ try{ drawHelpDemo(); }catch(e){} }
   requestAnimationFrame(update);
 }
 
@@ -1446,6 +1444,119 @@ function drawParticles(){
   }
 }
 
+
+// ---------- v47：タイトル画面のヘルプアニメ（文章の代わりに動きで見せる） ----------
+let helpCtx=null;
+function drawHelpCat(h,x,y,propAng){
+  h.save(); h.translate(x,y);
+  h.strokeStyle='#8a6d4f'; h.lineWidth=2; h.fillStyle='#fff8ec';
+  // しっぽ＋プロペラ
+  h.beginPath(); h.moveTo(-16,-4); h.quadraticCurveTo(-24,-14,-23,-22); h.stroke();
+  h.save(); h.translate(-23,-24); h.rotate(propAng);
+  h.fillStyle='rgba(120,180,230,.85)';
+  h.beginPath(); h.ellipse(0,0,13,3.4,0,0,Math.PI*2); h.fill();
+  h.beginPath(); h.ellipse(0,0,3.4,13,0,0,Math.PI*2); h.fill(); h.restore();
+  // 体と頭
+  h.beginPath(); h.ellipse(0,0,20,13,0,0,Math.PI*2); h.fill(); h.stroke();
+  h.beginPath(); h.arc(15,-8,10.5,0,Math.PI*2); h.fill(); h.stroke();
+  h.fillStyle='#f5a54a'; h.beginPath(); h.arc(12,-12,5,0,Math.PI*2); h.fill();
+  h.fillStyle='#fff8ec';
+  h.beginPath(); h.moveTo(7,-16); h.lineTo(10,-23); h.lineTo(14,-17); h.closePath(); h.fill(); h.stroke();
+  h.beginPath(); h.moveTo(19,-17); h.lineTo(23,-23); h.lineTo(25,-15); h.closePath(); h.fill(); h.stroke();
+  h.fillStyle='#333'; h.beginPath(); h.arc(18,-8,1.6,0,Math.PI*2); h.fill();
+  h.strokeStyle='#8a6d4f'; h.lineWidth=1.6;
+  h.beginPath(); h.moveTo(-6,12); h.lineTo(-8,17); h.moveTo(8,12); h.lineTo(10,17); h.stroke();
+  h.restore();
+}
+function drawHelpGround(h){
+  h.fillStyle='#a9603f'; h.fillRect(0,152,312,24);
+  h.fillStyle='#c07a52'; h.fillRect(0,152,312,4);
+  h.strokeStyle='rgba(0,0,0,.18)'; h.lineWidth=1;
+  for(let x=8;x<312;x+=26){ h.beginPath(); h.arc(x,152,13,0,Math.PI); h.stroke(); }
+}
+function drawHelpBar(h,x,y,w,frac){
+  h.fillStyle='rgba(255,255,255,.75)'; h.fillRect(x,y,w,7);
+  h.fillStyle=frac>0.35?'#57c84c':'#e84c3d'; h.fillRect(x,y,w*Math.max(0,Math.min(1,frac)),7);
+  h.strokeStyle='rgba(0,0,0,.25)'; h.lineWidth=1; h.strokeRect(x,y,w,7);
+}
+function drawHelpCaption(h,text){
+  h.fillStyle='rgba(255,255,255,.85)';
+  h.fillRect(66,6,180,24);
+  h.fillStyle='#23404f'; h.font='bold 14px sans-serif'; h.textAlign='center'; h.textBaseline='middle';
+  h.fillText(text,156,19); h.textAlign='left'; h.textBaseline='alphabetic';
+}
+function drawHelpDemo(){
+  const cv=document.getElementById('helpCanvas'); if(!cv||!cv.getContext) return;
+  if(!helpCtx) helpCtx=cv.getContext('2d');
+  const h=helpCtx; if(!h) return;
+  const sceneDur=2.8, scene=Math.floor(time/sceneDur)%3, st=time%sceneDur;
+  const g=h.createLinearGradient(0,0,0,176);
+  g.addColorStop(0,'#aee3fa'); g.addColorStop(1,'#e8f9ff');
+  h.fillStyle=g; h.fillRect(0,0,312,176);
+  drawHelpGround(h);
+  if(scene===0){ // 操作：長押しで上昇／はなすと落下
+    const pressing = st<1.45;
+    let catY, frac;
+    if(st<1.15){ const pr=st/1.15, e=1-Math.pow(1-pr,2); catY=116-58*e; frac=1-0.45*pr; }
+    else if(st<1.45){ catY=58; frac=0.55; }
+    else { const pr=Math.min(1,(st-1.45)/1.15); catY=58+58*pr; frac=0.55; }
+    if(pressing){ h.fillStyle='rgba(255,255,255,.8)';
+      for(let i=0;i<3;i++){ const yy=14+((time*34+i*8)%20); h.beginPath(); h.arc(66-(i%2)*5,catY+yy,3.4,0,Math.PI*2); h.fill(); } }
+    drawHelpCat(h,86,catY,pressing?time*42:time*6);
+    drawHelpBar(h,58,catY-34,56,frac);
+    // 指（押しっぱなしの間は波紋つき、離すと薄く）
+    h.save(); if(!pressing) h.globalAlpha=0.35;
+    h.fillStyle='#f2c49b'; h.strokeStyle='#c98d5f'; h.lineWidth=1.6;
+    h.beginPath(); h.ellipse(86,168,11,13,0,0,Math.PI*2); h.fill(); h.stroke();
+    if(pressing){ const rr=15+((time*26)%12); h.globalAlpha=0.55*(1-((time*26)%12)/12);
+      h.strokeStyle='#e2574c'; h.lineWidth=2; h.beginPath(); h.arc(86,164,rr,0,Math.PI*2); h.stroke(); }
+    h.restore();
+    drawHelpCaption(h,pressing?'長押しで上昇':'はなすと落下');
+  } else if(scene===1){ // カラスはよける
+    const crowX=330-370*Math.min(1,st/2.4);
+    let dip=0; if(crowX<195&&crowX>35){ dip=40*Math.sin(Math.PI*(195-crowX)/160); }
+    drawHelpCat(h,74,80+dip,time*20);
+    if(crowX>-30){
+      h.save(); h.translate(crowX,64);
+      h.fillStyle='#2b2b33';
+      h.beginPath(); h.ellipse(0,0,17,9.5,0,0,Math.PI*2); h.fill();
+      h.beginPath(); h.arc(-15,-3,6.5,0,Math.PI*2); h.fill();
+      const wf=Math.sin(time*30)*7;
+      h.beginPath(); h.moveTo(2,-4); h.quadraticCurveTo(10,-14-wf,20,-10-wf); h.quadraticCurveTo(10,-4,4,2); h.closePath(); h.fill();
+      h.fillStyle='#f5a623'; h.beginPath(); h.moveTo(-21,-3); h.lineTo(-28,-1); h.lineTo(-21,1); h.closePath(); h.fill();
+      h.fillStyle='#fff'; h.beginPath(); h.arc(-16,-4,1.7,0,Math.PI*2); h.fill();
+      h.restore();
+    }
+    drawHelpCaption(h,'カラスは よける！');
+  } else { // アイテム：魚で回復／ちゅ～るで無敵
+    const bobY=Math.sin(time*2.4)*3;
+    drawHelpCat(h,70,96+bobY,time*24);
+    let frac;
+    if(st<1.2) frac=0.35; else if(st<1.6) frac=0.35+0.65*((st-1.2)/0.4); else frac=1;
+    drawHelpBar(h,42,60,56,frac);
+    if(st<1.2){ const fx=300-200*(st/1.2);
+      h.save(); h.translate(fx,96+bobY); h.fillStyle='#f28c4b';
+      h.beginPath(); h.ellipse(0,0,13,7.5,0,0,Math.PI*2); h.fill();
+      h.beginPath(); h.moveTo(11,0); h.lineTo(20,-7); h.lineTo(20,7); h.closePath(); h.fill();
+      h.fillStyle='#fff'; h.beginPath(); h.arc(-6,-1.5,2,0,Math.PI*2); h.fill(); h.restore();
+    } else if(st<1.75){ h.fillStyle='#e2574c'; h.font='bold 15px sans-serif'; h.fillText('+10',104,74-((st-1.2)*22)); }
+    if(st>=1.4){
+      if(st<2.25){ const cx2=300-200*((st-1.4)/0.85);
+        h.save(); h.translate(cx2,96+bobY); h.rotate(0.5);
+        h.fillStyle='#ff5c8a'; h.fillRect(-5,-13,10,26);
+        h.fillStyle='#ffd9e4'; h.fillRect(-5,-13,10,6); h.restore();
+      } else { // 無敵リング＋キラキラ
+        h.strokeStyle='#ff5c8a'; h.lineWidth=3;
+        h.beginPath(); h.arc(70,96+bobY,31,-Math.PI/2,-Math.PI/2+Math.PI*2*0.8); h.stroke();
+        h.fillStyle='#ffcf3f';
+        for(let i=0;i<4;i++){ const a=time*2.4+i*Math.PI/2, sx=70+Math.cos(a)*38, sy=96+bobY+Math.sin(a)*38;
+          h.beginPath(); h.arc(sx,sy,2.6,0,Math.PI*2); h.fill(); }
+      }
+    }
+    drawHelpCaption(h,st<1.4?'魚でエネルギー回復':'ちゅ～るで無敵＆回復');
+  }
+}
+
 function draw(){
   ctx.clearRect(0,0,W,H);
   ctx.save();
@@ -1568,7 +1679,7 @@ window.CATFLY={
   setInvincible:v=>{invincibleT=Math.max(0,v);},
   setDistM:m=>{distPx=m*CFG.pxPerMeter;},
   hitDist,
-  getState:()=>({state:state,balloonMode:balloonMode,balloonY:balloonY,state,holding,catY,catVy,catX:catX(),roofY:roofY(),score:score(),fishCount,nearCount,rescueCount,distPx,
+  getState:()=>({helpScene:Math.floor(time/2.8)%3,state:state,balloonMode:balloonMode,balloonY:balloonY,state,holding,catY,catVy,catX:catX(),roofY:roofY(),score:score(),fishCount,nearCount,rescueCount,distPx,
                  energy,energyMaxNow,sputtering,puffCount:puffs.length,whitePuffCount:puffs.filter(p=>p.white).length,catVy,churuCount,invincibleT,churuItems:churus.length,
                  hasBox:boxLevel>0,boxLevel,boxSaved,graceT,debuffT,badHitCount,badItemCount:badItems.length,badKnocked:badItems.filter(b=>b.knocked).length,boxItemCount:boxItems.length,fallingKinds:fallingBoxes.map(f=>f.kind||'box'),crowP:crowProb(),spawnScale:spawnScale(),
                  season:SEASONS[seasonInfo().seg].name,seasonMix:seasonInfo().mix,zone:zoneAt(distPx/CFG.pxPerMeter),

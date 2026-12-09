@@ -77,6 +77,12 @@
   .title small { display:block; font-size:16px; color:#ffccbc; text-shadow:none; margin-top:8px; font-weight:700; }
   .howto { margin-top:18px; font-size:15px; line-height:1.95; font-weight:700;
     background:rgba(0,0,0,.4); border-radius:16px; padding:14px 18px; text-align:left; }
+  /* アニメヘルプ（タイトル画面） */
+  #demoCanvas { margin-top:16px; width:330px; max-width:86vw; height:auto; border-radius:16px;
+    background:rgba(0,0,0,.45); box-shadow:inset 0 0 0 1px rgba(255,255,255,.15); }
+  #demoCap { margin-top:10px; font-size:16px; font-weight:900; color:#ffe082;
+    text-shadow:0 2px 6px rgba(0,0,0,.7); min-height:22px; }
+  .howtoShort { margin-top:10px; font-size:14px; line-height:1.8; font-weight:700; color:#fff; }
   .startHint { margin-top:22px; font-size:19px; font-weight:900; color:#ffe082;
     animation:blink 1.1s infinite; }
   @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.35} }
@@ -126,38 +132,20 @@
   </div>
 
   <div id="hazard"><div class="edge top"></div><div class="edge bottom"></div><div class="edge left"></div><div class="edge right"></div></div>
-  <div id="verTag">v33</div>
+  <div id="verTag">v34</div>
 
   <div id="pop">弾いた！</div>
   <div id="pauseTag" class="hidden">⏸ 一時停止中<small>指を置くと再開</small></div>
 
   <div class="overlay" id="ready">
     <div class="title">🚀 ミサイル逃げ切り！<small>弾いても、壊れずに戻ってくる</small></div>
-    <div class="ver">v33</div>
-    <div class="howto">
-      ✈️ <b>ドラッグ</b>で自機を動かして逃げ切ろう<br>
-      ⏸ <b>お試し仕様</b>：ゲームが進むのは<b>指を置いている間だけ</b>。指を離すと<b>一時停止</b>するので、指の置き直しや休憩ができる<br>
-      👆 画面の<b>どこを触ってもOK</b>。指を動かした分だけ自機が動く（タップでワープしない）<br>
-      🚀 ミサイルは<b>遅い</b>けど、<b>20秒ごとに1本増える</b><br>
-      ⚠ 増える瞬間は、<b>画面の縁に黄黒の帯が流れて</b>知らせる（真ん中には何も出ない）<br>
-      🎲 1本ずつ速さも狙いもバラバラで、<b>色んな方向から</b>来る<br>
-      🟣 <b>紫のミサイルは予測型</b>：今の位置ではなく<b>1秒後の位置</b>を狙って先回りしてくる。止まるか切り返すと予測が外れる<br>
-      🟢 <b>緑のミサイルは過去型</b>（バカ）：<b>0.5秒前のあなたの位置</b>を本気で狙ってくる。今のあなたは見ていないので、動き続けていれば当たらない<br>
-      🔵 <b>青のミサイルは回り込み型</b>（実験）：あなたの<b>正面に回り込んで</b>から、正面へ突っ込んでくる。向きを変え続けると回り込み直す<br>
-      🔁 3本目からは <b>予測→過去→回り込み→通常</b> の順に増えていく<br>
-      🌀 ミサイルごとに<b>回り方のクセ</b>がある：右回りが好きな弾・左回りが好きな弾・素直な弾。大回りして襲ってくる弾もいる<br>
-      ▲ <b>画面外のミサイル</b>は、入ってくる場所の端に<b>色つきの三角</b>が出る。色で種類、三角の向き（上下左右）で<b>敵がいる方向</b>が分かる<br>
-      🌀 ミサイルは急には曲がれない。<b>直前で切り返せ！</b><br>
-      ⭐ <b>迎撃アイテム</b>を取ると全ミサイルを<b>弾き飛ばす</b>（1本<b>+100点</b>）<br>
-      ⚠ でも壊れはしない。クルクルしたあと、また追ってくる…<br>
-      🔫 自機は<b>後ろにずっと小さい弾</b>を撃ち続ける<br>
-      💥 弾が当たると <b>+10点</b>。でもミサイルは<b>無傷</b>（スコアだけ）<br>
-      🔥 <b>ギリギリ距離</b>で当てると <b>+30点</b>！ 近いほど熱い<br>
-      🟠 <b>強化アイテム</b>で弾が <b>2方向→3方向→連射→4方向</b> に育つ<br>
-      🛡️ <b>シールド（水色）</b>は取るたびに<b>1層</b>たまり、<b>最大2層</b>まで。1層で被弾1回を防げる。防いだ瞬間、その場で<b>爆発</b>が起きて、ぶつかったミサイルは<b>画面外へ移る</b>（壊れはしないので、また戻ってくる）。専用の周期で出現し、満タン（2層）の間は出てこない<br>
-      🔥 <b>火の玉</b>を取ると<b>8秒間</b>、弾が火の玉になる。当たったミサイルは<b>弾かれて軌道が大きく変わり</b>、しばらく誘導が利かずに飛んでいく（速度は変わらない／吹っ飛ばしはしない）。命中スコアは<b>通常の2倍</b>。残り時間は自機の周りの<b>オレンジの円</b>で表示<br>
-      👥 <b>分身</b>は自機の動きを<b>遅れて再生</b>する（位置も角度もその時のコピー）。間隔は<b>移動距離で一定</b>なので、スワイプの速さに影響されない（<b>最大4つ</b>、<b>30秒間隔</b>で出現）。小さい弾も撃つ（スコアは<b>半分</b>）。分身に当たり判定はない<br>
-      ⏱ アイテムは <b>5秒で消える</b>。周りのゲージが残り時間
+    <div class="ver">v34</div>
+    <canvas id="demoCanvas" width="330" height="230"></canvas>
+    <div id="demoCap">✈️ ドラッグで逃げる</div>
+    <div class="howtoShort">
+      👆 ドラッグでうごく／離すと一時停止<br>
+      🚀 ミサイルは20秒ごとに増える<br>
+      ⭐迎撃で弾く／🛡️シールドで防ぐ
     </div>
     <div class="startHint">指を置くと開始！ 離すと一時停止（お試し）</div>
     <button class="settingsBtn" id="settingsBtn" data-ui>⚙️ 設定（ドラッグの移動量）</button>
@@ -207,6 +195,8 @@
   const sensValEl = document.getElementById('sensVal');
   const hazardEl = document.getElementById('hazard');
   const pauseEl = document.getElementById('pauseTag');
+  const demoCtx = document.getElementById('demoCanvas').getContext('2d');
+  const demoCapEl = document.getElementById('demoCap');
   const popEl = document.getElementById('pop');
   const readyEl = document.getElementById('ready');
   const resultEl = document.getElementById('result');
@@ -1348,6 +1338,152 @@
     if (state === 'ready') { ctx.globalAlpha = 0.0; ctx.globalAlpha = 1; }
   }
 
+  // ===== タイトル画面のアニメヘルプ（読まなくても流れが伝わる短いデモ） =====
+  // ゲーム本体の状態には一切触らない。ready の間だけ loop から呼ばれる
+  const DEMO_W = 330, DEMO_H = 230, DEMO_SCENE_T = 2.4;
+  const demoStars = [];
+  for (let i = 0; i < 42; i++) demoStars.push({ x: Math.random() * DEMO_W, y: Math.random() * DEMO_H, r: Math.random() * 1.3 + 0.4 });
+  const DEMO_CAPS = [
+    '✈️ ドラッグで逃げる',
+    '⭐ 迎撃で弾き返す（壊れない）',
+    '🛡️ シールドが1回守る',
+    '👆 指を離すと一時停止'
+  ];
+  let demoT = 0, demoScene = -1;
+
+  function demoJet(x, y, ang) {
+    demoCtx.save(); demoCtx.translate(x, y); demoCtx.rotate(ang);
+    demoCtx.fillStyle = '#e3f2fd';
+    demoCtx.beginPath(); demoCtx.moveTo(13, 0); demoCtx.lineTo(-9, -8); demoCtx.lineTo(-5, 0); demoCtx.lineTo(-9, 8); demoCtx.closePath(); demoCtx.fill();
+    demoCtx.fillStyle = '#29b6f6';
+    demoCtx.beginPath(); demoCtx.arc(3, 0, 3.2, 0, Math.PI * 2); demoCtx.fill();
+    demoCtx.restore();
+  }
+  function demoMissile(x, y, ang) {
+    demoCtx.save(); demoCtx.translate(x, y); demoCtx.rotate(ang);
+    demoCtx.fillStyle = '#ff7043';
+    demoCtx.beginPath(); demoCtx.moveTo(-11, 0); demoCtx.lineTo(-18, -3.4); demoCtx.lineTo(-18, 3.4); demoCtx.closePath(); demoCtx.fill();
+    demoCtx.fillStyle = '#eceff1';
+    demoCtx.fillRect(-10, -3.6, 15, 7.2);
+    demoCtx.fillStyle = '#d32f2f';
+    demoCtx.beginPath(); demoCtx.moveTo(14, 0); demoCtx.lineTo(5, -3.6); demoCtx.lineTo(5, 3.6); demoCtx.closePath(); demoCtx.fill();
+    demoCtx.restore();
+  }
+  function demoFinger(x, y, alpha) {
+    if (alpha <= 0.01) return;
+    demoCtx.save(); demoCtx.globalAlpha = alpha;
+    demoCtx.fillStyle = 'rgba(255,255,255,.28)';
+    demoCtx.beginPath(); demoCtx.arc(x, y, 15, 0, Math.PI * 2); demoCtx.fill();
+    demoCtx.fillStyle = 'rgba(255,255,255,.75)';
+    demoCtx.beginPath(); demoCtx.arc(x, y, 6, 0, Math.PI * 2); demoCtx.fill();
+    demoCtx.restore();
+  }
+  function drawDemo(dt) {
+    demoT += dt;
+    const tt = demoT % (DEMO_SCENE_T * 4);
+    const scene = Math.floor(tt / DEMO_SCENE_T);
+    const lt = tt - scene * DEMO_SCENE_T; // 場面内の経過（0〜2.4秒）
+    if (scene !== demoScene) { demoScene = scene; demoCapEl.textContent = DEMO_CAPS[scene]; }
+    const c = demoCtx;
+    c.clearRect(0, 0, DEMO_W, DEMO_H);
+    c.fillStyle = '#0a0e27'; c.fillRect(0, 0, DEMO_W, DEMO_H);
+    c.fillStyle = 'rgba(255,255,255,.5)';
+    for (const s of demoStars) { c.beginPath(); c.arc(s.x, s.y, s.r, 0, Math.PI * 2); c.fill(); }
+
+    if (scene === 0) {
+      // ドラッグで逃げる：指が楕円を描き、自機が少し遅れて追う。ミサイルが反対側を追う
+      const a = lt * 2.4, ja = a - 0.35;
+      const fx = 165 + Math.cos(a) * 78, fy = 118 + Math.sin(a) * 42;
+      const jx = 165 + Math.cos(ja) * 78, jy = 118 + Math.sin(ja) * 42;
+      const mx = 165 + Math.cos(a + Math.PI) * 98, my = 118 + Math.sin(a + Math.PI) * 58;
+      demoMissile(mx, my, Math.atan2(jy - my, jx - mx));
+      demoJet(jx, jy, Math.atan2(Math.cos(ja) * 42, -Math.sin(ja) * 78));
+      demoFinger(fx, fy, 0.9);
+    } else if (scene === 1) {
+      // 迎撃：⭐を取ると迎撃弾が飛び、白い爆発でミサイルがクルクル弾かれる（+100）
+      const jx = lt < 0.9 ? 80 + 70 * (lt / 0.9) : 150, jy = 160;
+      const hx = 237, hy = 79; // 迎撃が当たる位置
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      if (lt < 0.9) { c.font = '26px serif'; c.fillText('⭐', 150, 160); }
+      if (lt >= 0.9 && lt < 1.15) {
+        c.fillStyle = `rgba(255,255,255,${0.8 * (1 - (lt - 0.9) / 0.25)})`;
+        c.beginPath(); c.arc(150, 160, 8 + (lt - 0.9) * 60, 0, Math.PI * 2); c.fill();
+      }
+      if (lt < 1.5) {
+        const mx = 258 - lt * 14, my = 64 + lt * 10;
+        demoMissile(mx, my, Math.atan2(jy - my, jx - mx));
+      }
+      if (lt >= 1.15 && lt < 1.5) {
+        const p = (lt - 1.15) / 0.35;
+        const ix = jx + (hx - jx) * p, iy = jy + (hy - jy) * p;
+        c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(jx, jy); c.lineTo(ix, iy); c.stroke();
+        c.fillStyle = '#fff';
+        c.beginPath(); c.arc(ix, iy, 3.4, 0, Math.PI * 2); c.fill();
+      }
+      if (lt >= 1.5) {
+        const pr = Math.min(1, (lt - 1.5) / 0.5), d = lt - 1.5;
+        c.fillStyle = `rgba(255,255,255,${0.75 * (1 - pr)})`;
+        c.beginPath(); c.arc(hx, hy, 6 + pr * 28, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = `rgba(255,255,255,${0.8 * (1 - pr)})`; c.lineWidth = 2;
+        c.beginPath(); c.arc(hx, hy, 8 + pr * 38, 0, Math.PI * 2); c.stroke();
+        demoMissile(hx + d * 52, hy - d * 34, 0.6 + d * 11);
+        c.fillStyle = `rgba(255,224,130,${Math.max(0, 1 - d * 1.1)})`;
+        c.font = '900 15px sans-serif';
+        c.fillText('+100', hx, hy - 20 - d * 24);
+      }
+      demoJet(jx, jy, 0);
+      demoFinger(jx, jy + 20, 0.9);
+    } else if (scene === 2) {
+      // シールド：ミサイルが突っ込むと橙色の爆発、その隙に画面外へ。端のマーカーから戻ってくる
+      const jx = 165, jy = 118;
+      const hit = lt >= 1.15;
+      c.strokeStyle = 'rgba(129,212,250,.85)'; c.lineWidth = 2;
+      c.beginPath(); c.arc(jx, jy, 24, 0, Math.PI * 2); c.stroke();
+      if (!hit) { c.beginPath(); c.arc(jx, jy, 31, 0, Math.PI * 2); c.stroke(); }
+      if (!hit) {
+        const mx = 18 + 122 * (lt / 1.15);
+        demoMissile(mx, jy, 0);
+      } else {
+        const pr = Math.min(1, (lt - 1.15) / 0.6);
+        if (pr < 1) {
+          c.fillStyle = `rgba(255,170,80,${0.85 * (1 - pr)})`;
+          c.beginPath(); c.arc(jx - 24, jy, 8 + pr * 46, 0, Math.PI * 2); c.fill();
+          c.strokeStyle = `rgba(255,180,80,${0.85 * (1 - pr)})`; c.lineWidth = 2.4;
+          c.beginPath(); c.arc(jx - 24, jy, 10 + pr * 62, 0, Math.PI * 2); c.stroke();
+        }
+        if (lt >= 1.35 && lt < 2.0) {
+          // 画面外にいる印（左端のマーカー）
+          c.fillStyle = `rgba(229,57,53,${0.6 + 0.35 * Math.sin(lt * 10)})`;
+          c.beginPath(); c.moveTo(4, jy - 8); c.lineTo(14, jy); c.lineTo(4, jy + 8); c.closePath(); c.fill();
+        }
+        if (lt >= 2.0) demoMissile(-16 + (lt - 2.0) * 150, jy, 0);
+      }
+      demoJet(jx, jy, 0);
+      demoFinger(jx, jy + 20, 0.9);
+    } else {
+      // 一時停止：指を離すと全部止まる。置き直すと再開
+      const frozen = lt >= 1.0 && lt < 2.0;
+      const mt = lt < 1.0 ? lt : (lt < 2.0 ? 1.0 : lt - 1.0);
+      const jx = 92 + mt * 40, jy = 130;
+      const mx = 34 + mt * 40, my = 92 + mt * 12;
+      demoMissile(mx, my, Math.atan2(jy - my, jx - mx));
+      demoJet(jx, jy, 0.12);
+      let fa = 0.9;
+      if (lt >= 0.95 && lt < 1.15) fa = 0.9 * (1.15 - lt) / 0.2;
+      else if (lt >= 1.15 && lt < 2.0) fa = 0;
+      else if (lt >= 2.0 && lt < 2.2) fa = 0.9 * (lt - 2.0) / 0.2;
+      demoFinger(jx, jy + 20, fa);
+      if (frozen) {
+        c.fillStyle = 'rgba(0,0,0,.55)';
+        c.fillRect(90, 34, 150, 28);
+        c.fillStyle = '#fff'; c.font = '700 13px sans-serif';
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText('⏸ 一時停止中', 165, 49);
+      }
+    }
+  }
+
   let lastT = 0;
   function loop(t) {
     if (!lastT) lastT = t;
@@ -1358,6 +1494,7 @@
     if (!paused) update(dt);
     pauseEl.classList.toggle('hidden', !paused);
     draw();
+    if (state === 'ready') drawDemo(dt);
     requestAnimationFrame(loop);
   }
 

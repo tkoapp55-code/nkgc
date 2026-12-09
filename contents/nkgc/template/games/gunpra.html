@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>ガンプラ積み v11（身内用モック）</title>
+<title>ガンプラ積み v13（身内用モック）</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{width:100%;height:100%;overflow:hidden;background:#1c1710}
@@ -108,6 +108,10 @@
   .result-rows{font-size:15px;line-height:1.9;font-weight:700}
   .result-rows .yen{font-size:24px;color:#b35f06;font-weight:900}
   .result-rows .best{font-size:12.5px;color:#8a6b3f}
+  .demo-wrap{margin:2px 0 4px}
+  #demoCanvas{width:100%;height:auto;display:block;border-radius:10px;background:#f7ecd2;border:2px solid #d9c491}
+  .demo-caption{font-size:17px;font-weight:900;color:#7a3d08;text-align:center;min-height:26px;margin-top:6px}
+  .demo-lines{margin:2px 0;padding-left:20px;font-size:13.5px;line-height:1.8;font-weight:700;color:#5d4a26}
 </style>
 </head>
 <body>
@@ -115,7 +119,7 @@
   <canvas id="game"></canvas>
 
   <div id="hud">
-    <div class="ver">ガンプラ積み<br>v11</div>
+    <div class="ver">ガンプラ積み<br>v13</div>
     <div class="total-box">
       <div class="total-label">積みプラ総額</div>
       <span id="total">¥0</span>
@@ -131,56 +135,20 @@
     <div class="card">
       <div class="card-head">
         <h1>ガンプラ積み</h1>
-        <div class="version">v11 ／ 核だけモック</div>
+        <div class="version">v13 ／ 核だけモック</div>
         <p class="purpose">買うだけ買って作らないガンプラの箱を<br>天井まで積め。スコアは総額（円）。</p>
         <p class="private-note">※実名風の身内用モックです。公開用ではありません。</p>
       </div>
       <div class="card-body" id="startBody">
-        <h3>あそびかた</h3>
-        <ul>
-          <li>箱が画面の上を左右に動きます。</li>
-          <li><b>タップ（クリック／Space）で、そのまま真下に落とす</b>だけです。操作はこれ1つだけです。</li>
-          <li>下の箱にちゃんと乗れば積み上がり、その箱の<b>価格が総額に加算</b>されます。</li>
-          <li>箱は<b>本物の物理</b>で積み上がります。重心が支えからはみ出すと箱は傾いて滑り落ち、<b>崩れてゲームオーバー</b>です。</li>
-          <li>真ん中にピッタリ（中心のズレ約8px以内）乗せると「ピッタリ！」コンボが付きます。</li>
-          <li>落下中は画面に「速度・角速度・静止つづき」の数値が出ます。着地判定が見ている値そのものです。</li>
-          <li>積み上げ成功のたびに、キット名と二つ名（「白い悪魔！」「足なんて飾りです！」など）が画面に大きく出ます。</li>
-          <li>ズレを同じ方向に重ねると、塔がだんだん傾いてやがて崩れます。着地の衝撃で下の箱が動くこともあります。</li>
-          <li>ゲームオーバーになると、カメラがズームアウトして<b>塔全体と崩れる様子</b>を表示してから結果画面になります。</li>
-        </ul>
-        <h3>箱の大きさ</h3>
-        <ul>
-          <li>EG／HG（1/144）は小さくて薄く、積みやすい代わりに安い。</li>
-          <li>RG（1/144）は小さめでも少し高め。</li>
-          <li>MG（1/100）は幅広で高いけど、置く場所がシビア。</li>
-          <li>PG（1/60）は巨大で超高額。塔が高くなってから、たまにしか来ません。</li>
-          <li>積むほど大きな箱が出やすくなります。</li>
-        </ul>
-        <h3>箱データベース（抜粋・価格は税込の目安）</h3>
-        <div class="db-sample">
-          EG 1/144 RX-78-2ガンダム ¥550<br>
-          HG 1/144 RX-78-2ガンダム ¥1,100<br>
-          HG 1/144 量産型ザクII ¥1,100<br>
-          HG 1/144 シャア専用ザクII ¥1,760<br>
-          HG 1/144 グフ ¥1,320 ／ ドム ¥1,760<br>
-          HG 1/144 ジム ¥1,100 ／ ガンキャノン ¥1,320<br>
-          HG 1/144 ジオング ¥1,980<br>
-          HG 1/144 ガンダムエアリアル ¥1,430<br>
-          HG 1/144 νガンダム ¥2,530<br>
-          RG 1/144 νガンダム ¥4,950 ／ サザビー ¥5,280<br>
-          MG 1/100 RX-78-2ガンダム Ver.3.0 ¥5,060<br>
-          MG 1/100 シャア専用ザクII Ver.2.0 ¥4,950<br>
-          PG 1/60 RX-78-2ガンダム PG UNLEASHED ¥27,500
+        <div class="demo-wrap">
+          <canvas id="demoCanvas" width="660" height="420"></canvas>
+          <div class="demo-caption" id="demoCaption">タップで落とす</div>
         </div>
-        <h3>このモックについて</h3>
-        <ul>
-          <li>核は「タイミングよく落として積む気持ちよさ」と「総額が増えていく気持ちよさ」の2点だけを確かめる版です。</li>
-          <li>ショップ・ステージ・図鑑などの作り込みは入っていません。</li>
-          <li>箱の絵は公式の箱絵のコピーではなく、色と簡単なロボットのシルエットで描いた簡易版です。ロゴも使っていません。</li>
-          <li>ベスト記録（箱数と総額）はこの端末の中だけに保存されます。</li>
-          <li>落下距離（塔のてっぺんから落とす高さ）は、開始前と結果画面の下にあるスライダーで調整できます。設定はこの端末に保存されます。</li>
+        <ul class="demo-lines">
+          <li>操作はタップ（クリック／Space）だけ</li>
+          <li>真ん中に乗せると「ピッタリ！」</li>
+          <li>落下距離と揺れチェックは、下のスライダーとスイッチで変えられます</li>
         </ul>
-        <p class="scroll-note">（この説明はスクロールできます）</p>
       </div>
       <div class="card-foot">
         <div class="gap-ctl">
@@ -202,7 +170,7 @@
     <div class="card">
       <div class="card-head">
         <h2>崩れた…！</h2>
-        <div class="version">ガンプラ積み v11</div>
+        <div class="version">ガンプラ積み v13</div>
       </div>
       <div class="card-body">
         <div class="result-rows">
@@ -233,7 +201,16 @@
 <script>
 'use strict';
 /* ============================================================
-   ガンプラ積み v11 （身内用・核だけモック）
+   ガンプラ積み v13 （身内用・核だけモック）
+     - v13: タイトル画面のヘルプを「文字少なめ＋アニメーション」に変更（本人の希望：
+       テストプレイヤーはヘルプを読まないため）。約9秒ループの自動デモで
+       「タップで落とす→乗れば総額アップ→ズレるとゆれる→はみ出すと崩れる」を見せ、
+       文字は切り替わるキャプション1行＋短い3行だけに削減。ゲーム本体はv12据え置き
+     - v12: 「意味不明なゲームオーバー」の修正。支え判定が直近サブステップの接触だけに
+       頼っていたため、静止した箱同士で接触が一瞬消えたフレームと判定が重なると、
+       きれいに乗っていても「支えなし」で失敗になっていた。対策は2つ:
+       (1) 支えが接触で見つからなければ幾何（真下・面の近さ・横の重なり）でも探す
+       (2) 判定前の落下箱は眠らない（眠ると下の箱との接触生成自体が止まるため）
    解釈値（本人の指定ではなく、このモックで決めた数値）:
      - v3から本物の剛体物理（自前エンジン）: 重力・回転・摩擦・衝突で判定
      - 着地確定: 落下箱の速度22px/s未満・角速度0.30rad/s未満が0.35秒続いた時
@@ -482,6 +459,7 @@ function floorScreenY(){ return currentViewOffY(); }
 function yen(n){ return '¥' + n.toLocaleString('ja-JP'); }
 function normAngle(a){ while(a > Math.PI) a -= Math.PI * 2; while(a < -Math.PI) a += Math.PI * 2; return a; }
 function aabbHalfH(b){ var c = Math.abs(Math.cos(b.angle)), s = Math.abs(Math.sin(b.angle)); return s * b.w / 2 + c * b.h / 2; }
+function aabbHalfW(b){ var c = Math.abs(Math.cos(b.angle)), s = Math.abs(Math.sin(b.angle)); return c * b.w / 2 + s * b.h / 2; }
 function aabbTop(b){ return b.y - aabbHalfH(b); }
 function aabbBottom(b){ return b.y + aabbHalfH(b); }
 function towerTopY(){
@@ -782,7 +760,9 @@ function physStep(h){
     b.y += b.vy * h;
     b.angle = normAngle(b.angle + b.va * h);
     var sp2 = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
-    if(hasContact[b.id] && sp2 < SLEEP_VEL && Math.abs(b.va) < SLEEP_ANGVEL){
+    // v12: 判定前の落下箱は眠らない。眠ると下の箱との接触生成自体が止まり、
+    // 支え判定が見失うため（「意味不明なゲームオーバー」の一因）。
+    if(b !== active && hasContact[b.id] && sp2 < SLEEP_VEL && Math.abs(b.va) < SLEEP_ANGVEL){
       b.sleepTimer += h;
       if(b.sleepTimer >= SLEEP_TIME){ b.asleep = true; b.vx = 0; b.vy = 0; b.va = 0; }
     } else {
@@ -833,6 +813,21 @@ function findSupport(b){
     if(ct.y <= b.y + 2) continue; // 上側の接触は支えではない
     if(other.isFloor){ floorSupport = true; continue; }
     if(!best || aabbTop(other) < aabbTop(best)) best = other;
+  }
+  if(!best){
+    // v12: 接触はサブステップごとに作り直され、静止した箱同士では「その瞬間だけ
+    // 接触が消える」ことがある（実機のフレーム間隔の揺らぎで再現・確認済み）。
+    // 接触で支えが見つからなければ、見た目どおりの幾何でも探す:
+    // 真下にいて、底と上面が近く（±10px）、横に12px以上重なっている箱を支えとする。
+    var bb = aabbBottom(b), bl = b.x - aabbHalfW(b), br = b.x + aabbHalfW(b);
+    for(var j = 0; j < stack.length; j++){
+      var s = stack[j];
+      var gap = aabbTop(s) - bb;
+      if(gap < -10 || gap > 10) continue;
+      var overlap = Math.min(br, s.x + aabbHalfW(s)) - Math.max(bl, s.x - aabbHalfW(s));
+      if(overlap < 12) continue;
+      if(!best || aabbTop(s) < aabbTop(best)) best = s;
+    }
   }
   return {body: best, floor: floorSupport};
 }
@@ -1331,6 +1326,133 @@ document.addEventListener('touchmove', function(e){
 }, {passive:false});
 
 // テスト用フック（画面には出ない）
+/* ===== v13: タイトル画面のアニメーション付きヘルプ（自動デモ） =====
+   約9.2秒ループ。時刻だけで決まる決定的な描画（状態を持たない）。
+   「タップで落とす → 乗れば総額アップ → ズレるとゆれる → はみ出すと崩れる」 */
+(function(){
+  var cv = document.getElementById('demoCanvas');
+  if(!cv) return;
+  var ctx = cv.getContext('2d');
+  var capEl = document.getElementById('demoCaption');
+  var overlay = document.getElementById('startOverlay');
+  var W = 660, FLOOR = 372, BW = 168, BH = 46, LOOP = 9200;
+  var CX = 300; // 塔の中心x
+  function rr(x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+  function box(cx, top, color, label, rot){
+    ctx.save();
+    ctx.translate(cx, top + BH / 2);
+    if(rot) ctx.rotate(rot);
+    ctx.fillStyle = color; ctx.strokeStyle = 'rgba(60,40,10,.45)'; ctx.lineWidth = 3;
+    rr(-BW / 2, -BH / 2, BW, BH, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.28)';
+    rr(-BW / 2 + 7, -BH / 2 + 6, BW - 14, 13, 5); ctx.fill();
+    ctx.fillStyle = '#2e2413';
+    ctx.font = '900 21px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(label, 0, 3);
+    ctx.restore();
+  }
+  function clamp01(v){ return v < 0 ? 0 : (v > 1 ? 1 : v); }
+  function totalAt(t){
+    if(t < 2.5) return 2200;
+    if(t < 3.3) return Math.round(2200 + 1100 * clamp01((t - 2.5) / 0.8));
+    if(t < 5.1) return 3300;
+    if(t < 5.9) return Math.round(3300 + 1760 * clamp01((t - 5.1) / 0.8));
+    return 5060;
+  }
+  function captionAt(t){
+    if(t < 2.5) return 'タップで落とす';
+    if(t < 5.1) return '乗れば総額アップ';
+    if(t < 7.2) return 'ズレると ゆれる';
+    return 'はみ出すと 崩れる';
+  }
+  function drawDemo(ms){
+    var t = ms / 1000;
+    ctx.clearRect(0, 0, W, 420);
+    var fade = t > 8.9 ? 1 - (t - 8.9) / 0.3 : (t < 0.3 ? t / 0.3 : 1);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, fade);
+    // 床
+    ctx.fillStyle = '#c9a86a'; ctx.fillRect(0, FLOOR, W, 48);
+    ctx.fillStyle = 'rgba(90,60,20,.35)'; ctx.fillRect(0, FLOOR, W, 4);
+    // 総額表示
+    ctx.fillStyle = '#7a3d08'; ctx.font = '900 25px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText('総額 ¥' + totalAt(t).toLocaleString('ja-JP'), 18, 38);
+    // 土台の2箱
+    box(CX, FLOOR - BH, '#e8e2d2', '¥1,100', 0);
+    box(CX, FLOOR - BH * 2, '#7fa6c9', '¥1,100', 0);
+    var topY = FLOOR - BH * 2; // 現在の塔の上面
+    // ゆれ（2箱目がズレて着地した後）
+    var wob = 0;
+    if(t >= 5.1 && t < 6.4) wob = Math.sin((t - 5.1) * 13) * 0.028 * (1 - (t - 5.1) / 1.3);
+    // 崩れ進行 0→1
+    var col = t >= 7.9 ? clamp01((t - 7.9) / 1.0) : 0;
+    var colE = col * col * (3 - 2 * col);
+    function mover(mx, my, color, label, rot){
+      // 落下ガイド（点線）
+      ctx.save();
+      ctx.strokeStyle = 'rgba(122,61,8,.4)'; ctx.lineWidth = 3; ctx.setLineDash([7, 8]);
+      ctx.beginPath(); ctx.moveTo(mx, my + BH + 4); ctx.lineTo(mx, FLOOR); ctx.stroke();
+      ctx.restore();
+      // タップの合図（波紋）
+      var ph = (ms % 800) / 800;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(179,95,6,' + (0.75 * (1 - ph)).toFixed(3) + ')'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(mx, my + BH + 26, 8 + ph * 24, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      box(mx, my, color, label, rot || 0);
+    }
+    // 1箱目: スライド→落下→着地
+    if(t < 1.6){ mover(CX + Math.sin(t * 2.4) * 130, 64, '#d94f3d', '¥1,100', 0); }
+    else if(t < 2.5){ var p1 = clamp01((t - 1.6) / 0.9); box(CX, 64 + (topY - BH - 64) * p1 * p1, '#d94f3d', '¥1,100', 0); }
+    else { box(CX, topY - BH, '#d94f3d', '¥1,100', wob * 0.5); }
+    var top1 = topY - BH;
+    // 2箱目: スライド→少しズレて落下→ゆれる
+    if(t >= 2.9 && t < 4.3){ mover(CX + 40 + Math.sin((t - 2.9) * 2.4 + 0.8) * 110, 64, '#3f6fb5', '¥1,760', 0); }
+    else if(t >= 4.3 && t < 5.1){ var p2 = clamp01((t - 4.3) / 0.8); box(CX + 40, 64 + (top1 - BH - 64) * p2 * p2, '#3f6fb5', '¥1,760', 0.03 * p2); }
+    else if(t >= 5.1){
+      if(colE > 0){ box(CX + 40 + colE * 90, top1 - BH + colE * colE * 138, '#3f6fb5', '¥1,760', 0.03 + colE * 0.9); }
+      else { box(CX + 40, top1 - BH, '#3f6fb5', '¥1,760', 0.03 + wob); }
+    }
+    var top2 = top1 - BH;
+    // 3箱目: 大きくズレて落下→崩れる
+    if(t >= 6.0 && t < 7.2){ mover(CX + 130 + Math.sin((t - 6.0) * 2.4) * 60, 64, '#e0a51f', '¥1,320', 0); }
+    else if(t >= 7.2 && t < 7.9){ var p3 = clamp01((t - 7.2) / 0.7); box(CX + 130, 64 + (top2 - BH - 64) * p3 * p3, '#e0a51f', '¥1,320', 0.06 * p3); }
+    else if(t >= 7.9){ box(CX + 130 + colE * 150, (top2 - BH) + colE * colE * (FLOOR - BH - (top2 - BH)), '#e0a51f', '¥1,320', 0.06 + colE * 1.25); }
+    // 着地フローター
+    function floater(ft, label, fx, fy){
+      if(ft < 0 || ft > 1.1) return;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, fade) * (ft > 0.8 ? 1 - (ft - 0.8) / 0.3 : 1);
+      ctx.fillStyle = '#b35f06'; ctx.font = '900 27px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('+' + label, fx, fy - ft * 44);
+      ctx.restore();
+    }
+    floater(t - 2.5, '¥1,100', CX + 130, top1 - 6);
+    floater(t - 5.1, '¥1,760', CX + 170, top2 - 6);
+    ctx.restore();
+    var cap = captionAt(t);
+    if(capEl.textContent !== cap) capEl.textContent = cap;
+  }
+  var t0 = null;
+  function frame(now){
+    if(!overlay.classList.contains('hidden')){
+      if(t0 === null) t0 = now;
+      drawDemo((now - t0) % LOOP);
+    } else { t0 = null; }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  window.GUNPLA_DEMO = { drawAt: function(ms){ drawDemo(ms % LOOP); }, caption: function(){ return capEl.textContent; } };
+})();
+
 window.GUNPLA_TEST = {
   getState: function(){
     var cur = mover || active;

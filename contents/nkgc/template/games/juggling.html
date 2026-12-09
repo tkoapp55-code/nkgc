@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>リフティング v27</title>
+<title>リフティング v28</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   html,body { width:100%; height:100%; overflow:hidden; background:#79c26a; touch-action:none;
@@ -75,7 +75,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="ver">リフティング v27</div>
+<div id="ver">リフティング v28</div>
 <div id="modeBadge"></div>
 <div id="stocks"></div>
 <div id="pauseLabel">⏸ 一時停止中（触れると再開）</div>
@@ -93,15 +93,13 @@
 <div class="overlay" id="startCard">
   <div class="card">
     <h1>⚽ リフティング</h1>
-    <div class="sub">v27 ・ VAR判定チャンス</div>
-    <p>
-      ・<b>ドラッグで右足首</b>を動かす（指の動きそのまま1:1）<br>
-      ・ゲーム中、<b>指を離すと一時停止</b>／触れると再開（マウスは左ボタンを押している間だけ進行）<br>
-      ・背景は<b>河原</b>。時間で朝→昼→夕→夜が巡り、鳥や飛行機、渡り鳥のV字飛行、雲、たまにUFO。遠くに街と電車（夜は明かり）<br>
-      ・左足首は地面に<b>固定</b>。体は物理でグラグラ揺れる<br>
-      ・<b>頭・体・もも</b>でも上げてOK。当たった部位が表示される<br>
-      ・本番は<b>手のひらに当たるとハンドで終了</b>（肩・腕はセーフ）。終了の瞬間、たまに<b>📺VAR判定</b>が入って覆ることも<br>
-      ・空中のアイテム（本番）：<b>✋神の手</b>＝ハンド1回セーフ＆そのまま+1カウント、<b>🐱猫</b>＝落下を1回救う（開始時の頭より高く打ち上げ、上がりきるまで当たり判定なし）（各ストック2まで）、<b>⚽ボール</b>＝ボール+2（上限なし。2つ取れば+4。落としても最後の1個までは消えるだけ）、<b>🔍大玉</b>＝10秒間ボールが1.5倍に（増えたボールも大きくなる）／全部ボールで取る。表示は12秒、最大3個まで同時に出て、散らして配置
+    <div class="sub">v28 ・ アニメーションヘルプ</div>
+    <canvas id="helpDemo" width="330" height="200" style="width:100%; border-radius:14px; background:linear-gradient(#aee3ff,#e8f9e8); display:block;"></canvas>
+    <div id="helpCap" style="text-align:center; font-size:16px; font-weight:900; margin:8px 0 2px;">👆 足首をドラッグして蹴る</div>
+    <p style="text-align:center; font-size:13px; line-height:1.9; margin:2px 0 6px;">
+      👆 ドラッグで足を動かす（指を離すと一時停止）<br>
+      🖐 手のひら＝ハンド ／ ⚽ 落とすと終了（どちらも本番だけ）<br>
+      アイテム（本番）：✋セーフ 🐱救助 ⚽ボール+2 🔍大玉
     </p>
     <div style="font-size:13px; font-weight:800; margin:10px 0 4px;">キャラクター（お試し）</div>
     <div id="charRow">
@@ -116,7 +114,7 @@
       <button class="charBtn" id="charDora">🔔 ドラえもん風</button>
       <button class="charBtn" id="charMickey">🐭 ミッキーマウス風</button>
     </div>
-    <p style="text-align:center; font-size:12px; color:#666; margin:4px 0 10px;">見た目だけ変更。当たり判定は全キャラクター同じ（カバン・杖・髪・スカートに判定なし）</p>
+    <p style="text-align:center; font-size:12px; color:#666; margin:4px 0 10px;">見た目だけ変更（判定は全員同じ）</p>
     <div style="font-size:13px; font-weight:800; margin:6px 0 4px;">本番オプション</div>
     <div id="charRow">
       <button class="charBtn" id="optHand">🖐 ハンド判定：あり</button>
@@ -155,7 +153,7 @@
 
 <script>
 'use strict';
-// ============ リフティング v27 ============
+// ============ リフティング v28 ============
 // 物理: Verlet式ラグドール（点＋距離拘束）＝ Box2D風の自前実装（外部ライブラリなし）
 // 入力: 相対ドラッグ 1:1。指の移動量 = 足首の移動量そのまま。
 //       補正・滑らか・速度制限・デッドゾーン、一切なし。
@@ -1410,6 +1408,95 @@ resize();
 resetPartCounts();
 layout(true);
 document.getElementById('score').textContent = '0';
+
+// ---------- アニメーションヘルプ（v28・開始画面のデモ） ----------
+(function () {
+  const cv = document.getElementById('helpDemo');
+  const cap = document.getElementById('helpCap');
+  if (!cv || !cv.getContext) return;
+  const c = cv.getContext('2d');
+  const GY = 172;                       // 地面
+  const hip = { x:128, y:92 }, chest = { x:136, y:52 };
+  const palm = { x:162, y:106 };
+  let ball = null, count = 0, lastPhase = -1;
+  function resetBall() { ball = { x:198, y:56, vx:0, vy:0 }; count = 0; }
+  resetBall();
+  function figure(ax, ay) {
+    c.strokeStyle = '#37474f'; c.lineWidth = 5; c.lineCap = 'round';
+    c.beginPath(); // 支え脚
+    c.moveTo(120, GY); c.lineTo(116, 130); c.lineTo(hip.x, hip.y);
+    c.lineTo(chest.x, chest.y); c.stroke();
+    c.beginPath(); // 腕（肩→肘→手のひら）
+    c.moveTo(chest.x, chest.y + 4); c.lineTo(150, 82); c.lineTo(palm.x, palm.y); c.stroke();
+    const kx = (hip.x + ax) / 2 + 16, ky = (hip.y + ay) / 2 + 18;
+    c.beginPath(); // 動く脚
+    c.moveTo(hip.x, hip.y); c.lineTo(kx, ky); c.lineTo(ax, ay); c.stroke();
+    c.fillStyle = '#37474f';
+    c.beginPath(); c.arc(141, 36, 12, 0, 7); c.fill();           // 頭
+    c.beginPath(); c.arc(palm.x, palm.y, 7, 0, 7); c.fill();     // 手のひら
+    c.fillStyle = '#1565c0';
+    c.beginPath(); c.arc(120, GY, 6, 0, 7); c.fill();            // 支え足
+    c.beginPath(); c.arc(ax, ay, 6, 0, 7); c.fill();             // 動く足
+    return { ax, ay };
+  }
+  function drawBall() {
+    c.fillStyle = '#fff'; c.strokeStyle = '#37474f'; c.lineWidth = 2;
+    c.beginPath(); c.arc(ball.x, ball.y, 12, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = '#37474f';
+    c.beginPath(); c.arc(ball.x, ball.y, 3.5, 0, 7); c.fill();
+  }
+  function tick(now) {
+    requestAnimationFrame(tick);
+    if (document.getElementById('startCard').style.display === 'none') return;
+    const t = (now % 8200) / 1000;      // 8.2秒ループ
+    const phase = t < 3.8 ? 0 : (t < 5.6 ? 1 : 2);
+    if (phase !== lastPhase) {
+      lastPhase = phase;
+      cap.textContent = phase === 0 ? '👆 足首をドラッグして蹴る'
+        : phase === 1 ? '🖐 手のひら＝ハンド（本番）' : '⚽ 落とすと終了（本番）';
+      if (phase === 0) resetBall();
+      if (phase === 1) { ball.x = palm.x - 26; ball.y = palm.y - 30; ball.vx = 0; ball.vy = 0; }
+      if (phase === 2) { ball.x = 236; ball.y = 60; ball.vx = 0; ball.vy = 0; }
+    }
+    c.clearRect(0, 0, 330, 200);
+    c.fillStyle = '#7cc47f'; c.fillRect(0, GY, 330, 28);        // 地面
+    c.strokeStyle = '#fff'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(0, GY); c.lineTo(330, GY); c.stroke();
+    let ax = 198, ay = 160;
+    if (phase === 0) {
+      const ph = t * 2.7;
+      ax = 198 + Math.sin(ph) * 42;
+      ay = 160 - Math.max(0, Math.sin(ph + 1.1)) * 20;
+      ball.vy += 0.5; ball.x += ball.vx; ball.y += ball.vy;
+      const d = Math.hypot(ball.x - ax, ball.y - (ay - 4));
+      if (ball.vy > 0 && d < 26) { ball.vy = -8.4; ball.vx = (ball.x - ax) * 0.07; count++; }
+      if (ball.y > GY - 12) { ball.y = GY - 12; ball.vy *= -0.5; ball.vx *= 0.8; }
+      c.font = '22px sans-serif'; c.fillText('👆', ax - 10, ay + 30);
+      c.fillStyle = '#0d47a1'; c.font = '900 20px sans-serif';
+      c.fillText('×' + count, 12, 28);
+    } else if (phase === 1) {
+      ax = 190; ay = 162;
+      const k = Math.min(1, (t - 3.8) / 0.5);
+      ball.x = (palm.x - 26) + 26 * k; ball.y = (palm.y - 30) + 30 * k;
+      if (k >= 1) {
+        c.font = '26px sans-serif'; c.fillText('💥', palm.x - 12, palm.y - 14);
+        c.fillStyle = '#d32f2f'; c.font = '900 18px sans-serif';
+        c.fillText('ハンド！', palm.x + 14, palm.y - 18);
+      }
+    } else {
+      ax = 178; ay = 162;
+      ball.vy += 0.5; ball.y += ball.vy;
+      if (ball.y > GY - 12) { ball.y = GY - 12; ball.vy = ball.vy > 2 ? -ball.vy * 0.35 : 0; }
+      if (ball.vy === 0) {
+        c.fillStyle = '#d32f2f'; c.font = '900 18px sans-serif';
+        c.fillText('終了…', ball.x + 18, GY - 18);
+      }
+    }
+    figure(ax, ay);
+    drawBall();
+  }
+  requestAnimationFrame(tick);
+})();
 requestAnimationFrame(frame);
 </script>
 </body>

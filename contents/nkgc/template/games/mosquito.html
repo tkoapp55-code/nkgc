@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>蚊！ 〜叩かれるな〜</title>
+<title>蚊！ 〜叩かれるな〜 v3.5</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   html, body { width:100%; height:100%; overflow:hidden; background:#f7e8d0; }
@@ -28,7 +28,12 @@
   #overlay .card {
     background:#fffaf0; border-radius:20px; padding:26px 30px; max-width:340px; width:100%;
     box-shadow:0 10px 30px rgba(0,0,0,.3);
+    display:flex; flex-direction:column; max-height:92dvh;
   }
+  #overlay .cardBody { overflow-y:auto; touch-action:pan-y; min-height:0; scrollbar-width:thin; }
+  #overlay .ver { font-size:12px; font-weight:700; color:#b08d5f; }
+  #demoCv { width:100%; max-width:300px; height:auto; border-radius:14px; background:#f6d9ae; display:block; margin:6px auto 4px; }
+  #demoCap { font-size:16px; font-weight:900; color:#c0392b; min-height:24px; text-align:center; }
   #overlay h1 { font-size:34px; color:#5b3a1e; margin-bottom:6px; }
   #overlay .big-emoji { font-size:64px; line-height:1.1; }
   #overlay p { font-size:15px; color:#6b4e2e; line-height:1.6; }
@@ -70,11 +75,16 @@
   </div>
   <div id="overlay">
     <div class="card">
-      <div class="big-emoji">🦟</div>
-      <h1>蚊！</h1>
-      <p id="overText">ドラッグで蚊を運ぼう。<br>スタートしても、まだ手は来ない。<strong>好きな場所で指を離すと、そこで血を吸い始めてゲーム開始！</strong><br>吸ってる間にピンチになったら、また掴んで逃げればOK。<br>手が狙ってくる——<span style="color:#c0392b;font-weight:900">赤い印が止まったら、そこが叩かれる！</span><br>吸うほどお腹と血メーターが溜まり、満タンで<strong>仲間が1匹増える</strong>。吸った場所は<strong>赤く腫れて</strong>残り、腫れた場所は速く吸えるけど気づかれやすい。でも吸ってると人間に<strong>気づかれる</strong>——オレンジの輪が一周する前に掴んで逃げて！<br>自分が叩かれたら仲間も全滅だよ。</p>
-      <p class="result" id="resultText" style="display:none"></p>
-      <p class="best" id="bestText"></p>
+      <div class="cardBody">
+        <div class="big-emoji">🦟</div>
+        <h1>蚊！</h1>
+        <div class="ver">v3.5</div>
+        <canvas id="demoCv" width="300" height="190"></canvas>
+        <div id="demoCap">ドラッグで運ぶ</div>
+        <p id="overText">👆 ドラッグで運んで、離すと吸血開始<br>✋ 赤い印が止まったら、掴んで逃げる<br>🩸 吸うほど仲間が増える・吸った跡は赤く腫れる</p>
+        <p class="result" id="resultText" style="display:none"></p>
+        <p class="best" id="bestText"></p>
+      </div>
       <br>
       <button id="startBtn">スタート</button>
     </div>
@@ -928,6 +938,111 @@ reset();
 bestText.textContent = (best > 0 || bestScore > 0) ? ('ベスト: ' + best.toFixed(1) + '秒／スコア ' + bestScore) : '';
 subEl.innerHTML = 'スコア 0<br>ギリギリ 0回';
 requestAnimationFrame(loop);
+
+// ---------- Animated help demo (title screen): watch it, no reading needed ----------
+// Loop: carry (drag) -> release & suck (meter fills, spot swells) -> noticed! red mark locks -> grab & flee, hand slaps empty skin.
+var demoCv = document.getElementById('demoCv');
+var demoCap = document.getElementById('demoCap');
+var dctx = demoCv ? demoCv.getContext('2d') : null;
+var demoPhase = -1;
+var DEMO_LEN = 8.4;
+function demoDraw(now){
+  if (!dctx) return;
+  if (overlay.classList.contains('hidden')) return; // only while the title/result card is up
+  var t = (now / 1000) % DEMO_LEN;
+  var DW = 300, DH = 190;
+  var SX = 188, SY = 104;              // the sucking spot
+  var AX = 56, AY = 66;                // carry start
+  var FX = 66, FY = 152;               // flee destination
+  var mx, my, phase;
+  if (t < 2.0) { phase = 0; var k = t / 2.0; mx = AX + (SX - AX) * k; my = AY + (SY - AY) * k + Math.sin(t * 10) * 3; }
+  else if (t < 4.6) { phase = 1; mx = SX; my = SY; }
+  else if (t < 6.2) { phase = 2; mx = SX; my = SY; }
+  else { phase = 3; var k2 = Math.min(1, (t - 6.2) / 0.55); mx = SX + (FX - SX) * k2; my = SY + (FY - SY) * k2; }
+  var caps = ['ドラッグで運ぶ', '指を離すと吸血開始！', '気づかれた！赤い印が止まったら…', '掴んで逃げる！'];
+  if (phase !== demoPhase) { demoPhase = phase; demoCap.textContent = caps[phase]; }
+
+  dctx.clearRect(0, 0, DW, DH);
+  dctx.fillStyle = '#f6d9ae'; dctx.fillRect(0, 0, DW, DH);
+
+  // swelling left at the spot (grows while sucking, stays after fleeing)
+  if (phase >= 1) {
+    var swellR = phase === 1 ? 6 + (t - 2.0) / 2.6 * 11 : 17;
+    dctx.fillStyle = 'rgba(231,76,60,.4)';
+    dctx.beginPath(); dctx.arc(SX, SY + 8, swellR, 0, Math.PI * 2); dctx.fill();
+    dctx.fillStyle = 'rgba(192,57,43,.5)';
+    dctx.beginPath(); dctx.arc(SX, SY + 8, swellR * 0.45, 0, Math.PI * 2); dctx.fill();
+  }
+
+  // blood meter (fills while sucking)
+  var fillRatio = phase === 0 ? 0 : (phase === 1 ? (t - 2.0) / 2.6 : 1);
+  dctx.fillStyle = 'rgba(255,255,255,.7)';
+  dctx.strokeStyle = '#a93226'; dctx.lineWidth = 2;
+  dctx.beginPath(); dctx.roundRect(86, 12, 128, 11, 6); dctx.fill(); dctx.stroke();
+  if (fillRatio > 0) {
+    dctx.fillStyle = '#e74c3c';
+    dctx.beginPath(); dctx.roundRect(88, 14, 124 * Math.min(1, fillRatio), 7, 4); dctx.fill();
+  }
+  dctx.font = '11px sans-serif'; dctx.textAlign = 'left'; dctx.fillStyle = '#a93226';
+  dctx.fillText('🩸', 64, 22);
+
+  // red locked mark + descending hand in the warning / slap phases
+  if (phase === 2) {
+    var hk = (t - 4.6) / 1.6;
+    dctx.strokeStyle = '#e74c3c'; dctx.lineWidth = 3;
+    dctx.beginPath(); dctx.arc(SX, SY, 24, 0, Math.PI * 2); dctx.stroke();
+    dctx.beginPath();
+    dctx.moveTo(SX - 32, SY); dctx.lineTo(SX - 14, SY); dctx.moveTo(SX + 14, SY); dctx.lineTo(SX + 32, SY);
+    dctx.moveTo(SX, SY - 32); dctx.lineTo(SX, SY - 14); dctx.moveTo(SX, SY + 14); dctx.lineTo(SX, SY + 32);
+    dctx.stroke();
+    // orange notice ring closing in
+    dctx.strokeStyle = '#e67e22'; dctx.lineWidth = 4;
+    dctx.beginPath(); dctx.arc(SX, SY, 34, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * hk); dctx.stroke();
+    dctx.font = '30px sans-serif'; dctx.textAlign = 'center';
+    dctx.fillText('✋', SX, 34 + hk * 38);
+  }
+  if (phase === 3) {
+    var sk = (t - 6.2) / 0.55;
+    dctx.font = '34px sans-serif'; dctx.textAlign = 'center';
+    if (sk < 1) dctx.fillText('✋', SX, 40 + sk * 62);
+    else {
+      dctx.fillText('✋', SX, 106);
+      dctx.font = '20px sans-serif'; dctx.fillText('💥', SX + 26, 92);
+      dctx.font = '700 13px sans-serif'; dctx.fillStyle = '#8a6a45';
+      dctx.fillText('バン！（空振り）', SX, 140);
+    }
+  }
+
+  // companion appears once the meter is full (warning phase onward), trailing the player
+  if (phase >= 2) {
+    dctx.font = '15px sans-serif'; dctx.textAlign = 'center';
+    dctx.fillText('🦟', mx - 26, my + 16);
+  }
+
+  // the mosquito
+  dctx.font = '30px sans-serif'; dctx.textAlign = 'center';
+  dctx.fillText('🦟', mx, my);
+  if (phase === 1) {
+    dctx.strokeStyle = 'rgba(231,76,60,.65)'; dctx.lineWidth = 2;
+    var pr = 16 + Math.sin(now / 130) * 4;
+    dctx.beginPath(); dctx.arc(mx, my - 8, pr, 0, Math.PI * 2); dctx.stroke();
+    dctx.font = '13px sans-serif'; dctx.fillText('🩸', mx + 20, my - 20);
+  }
+
+  // finger: present while carrying and while fleeing, lifted (faded, rising) right after release
+  dctx.font = '26px sans-serif';
+  if (phase === 0) {
+    dctx.globalAlpha = 1; dctx.fillText('👆', mx, my + 40);
+  } else if (phase === 1 && t < 2.7) {
+    dctx.globalAlpha = Math.max(0, 1 - (t - 2.0) / 0.7);
+    dctx.fillText('👆', mx, my + 40 - (t - 2.0) * 34);
+    dctx.globalAlpha = 1;
+  } else if (phase === 3) {
+    dctx.globalAlpha = 1; dctx.fillText('👆', mx, my + 40);
+  }
+  dctx.globalAlpha = 1;
+}
+if (dctx) setInterval(function(){ demoDraw(performance.now()); }, 33);
 })();
 </script>
 </body>
