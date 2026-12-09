@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>枕よける君（仮） v8</title>
+<title>枕よける君（仮） v24</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{width:100%;height:100%;overflow:hidden;background:#141b33;font-family:sans-serif;touch-action:none;overscroll-behavior:none}
@@ -23,8 +23,21 @@
   .cardFoot{padding:12px 20px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid #eee3c2}
   #startBtn,#retryBtn{display:block;width:100%;padding:15px;font-size:18px;font-weight:bold;color:#fff;background:#e07b39;border:none;border-radius:12px;cursor:pointer}
   #startBtn:active,#retryBtn:active{background:#c9652a}
-  #soundBtn{display:block;width:100%;padding:10px;margin-top:10px;font-size:14px;font-weight:bold;color:#2a2f4a;background:#efe6c8;border:1px solid #d8c9a8;border-radius:12px;cursor:pointer}
-  #soundBtn:active{background:#e2d5ae}
+  #soundBtn,#collectionBtn{display:block;width:100%;padding:10px;margin-top:10px;font-size:14px;font-weight:bold;color:#2a2f4a;background:#efe6c8;border:1px solid #d8c9a8;border-radius:12px;cursor:pointer}
+  #soundBtn:active,#collectionBtn:active{background:#e2d5ae}
+  #collectionOverlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,14,30,.82);z-index:20;padding:16px}
+  #collectionOverlay.hiddenColl{display:none}
+  #collectionGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:6px 0 10px}
+  .collCell{background:#f7efce;border:1px solid #e0d3a0;border-radius:10px;padding:8px 2px 6px;text-align:center;cursor:pointer}
+  .collCell .emoji{font-size:24px;line-height:1.25}
+  .collCell .cname{font-size:10px;color:#333;line-height:1.3;min-height:26px}
+  .collCell.locked{opacity:.4;cursor:default}
+  .collCell.selected{outline:2px solid #e07b39}
+  #collectionDetail{background:#fff;border:1px solid #eee3c2;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.7;min-height:78px;color:#333}
+  #collectionDetail .bigEmoji{font-size:32px;text-align:center;line-height:1.3}
+  #collectionDetail .dname{text-align:center;font-weight:bold;font-size:15px;color:#2a2f4a}
+  #collectionCloseBtn{display:block;width:100%;padding:15px;font-size:18px;font-weight:bold;color:#fff;background:#e07b39;border:none;border-radius:12px;cursor:pointer}
+  #collectionCloseBtn:active{background:#c9652a}
   #prepStatus{font-size:11px;color:#999;text-align:center;margin-top:8px;min-height:14px}
   #demoWrap{margin:4px 0 2px}
   #demoCanvas{display:block;width:100%;height:auto;border-radius:12px;background:#c9b458}
@@ -45,7 +58,7 @@ window.addEventListener('error',function(e){
 <canvas id="gameCanvas"></canvas>
 <div id="hudBar">
   <span id="hudLeft">👦 一発アウト</span>
-  <span class="verLabel">枕よける君（仮） v8</span>
+  <span class="verLabel">枕よける君（仮） v24</span>
   <span id="hudRight">0.0秒</span>
 </div>
 
@@ -53,14 +66,14 @@ window.addEventListener('error',function(e){
   <div class="cardBox">
     <div class="cardHead">
       <h1>👦 枕よける君（仮）</h1>
-      <div class="subTitle">② よけ専サバイバル改 ／ v8（普通の男の子＋音追加版）</div>
+      <div class="subTitle">② よけ専サバイバル改 ／ v24（キャラは回転なし）</div>
     </div>
     <div class="cardBody" id="helpBody">
       <div id="demoWrap">
         <canvas id="demoCanvas" width="680" height="500"></canvas>
         <div id="demoCaption">敵が 構えたら…</div>
       </div>
-      <p class="shortHelp">👆 ドラッグで うごく<br>❗ 構えたら よける<br>💥 当たると 一発アウト</p>
+      <p class="shortHelp">👆 ドラッグで うごく<br>❗ 構えたら よける<br>⚡ アイテム＝速くなる／👥＝身代わり残像<br>🎁 お土産＝集めるだけ（効果なし）<br>💥 当たると 一発アウト</p>
       <div id="resultArea">
         <div class="bigResult" id="resultTitle"></div>
         <div class="detailResult" id="resultDetail"></div>
@@ -70,10 +83,28 @@ window.addEventListener('error',function(e){
       <button id="startBtn">スタート</button>
       <button id="retryBtn" style="display:none">もう一度</button>
       <button id="soundBtn" type="button">🔊 音 ON</button>
+      <button id="collectionBtn" type="button">📖 コレクション（0/10）</button>
       <div id="prepStatus">準備中…</div>
     </div>
   </div>
 </div>
+
+<div id="collectionOverlay" class="hiddenColl">
+  <div class="cardBox">
+    <div class="cardHead">
+      <h1 style="font-size:20px">🎁 お土産コレクション</h1>
+      <div class="subTitle" id="collectionProgress">集めた数 0 / 10</div>
+    </div>
+    <div class="cardBody" id="collectionBody">
+      <div id="collectionGrid"></div>
+      <div id="collectionDetail">集めたお土産をタップすると、絵と説明が見られます。</div>
+    </div>
+    <div class="cardFoot">
+      <button id="collectionCloseBtn" type="button">閉じる</button>
+    </div>
+  </div>
+</div>
+
 
 <script>
 (function(){
@@ -118,7 +149,18 @@ var CFG={
   ringSpeedStart:0.30,
   ringSpeedMax:0.80,
   ringSpeedRampSec:75,
-  dyingMs:950
+  dyingMs:950,
+  itemFirstSpawnMs:3500,
+  itemIntervalMs:7000,
+  itemLifeMs:7000,
+  speedMs:5000,
+  speedMultiplier:1.6,
+  invincibleMs:2000,
+  decoyMax:2,
+  decoyDelaySec:0.16,
+  souvenirFirstMs:8000,
+  souvenirIntervalMs:14000,
+  souvenirLifeMs:8000
 };
 
 var gameState='title'; // title | playing | dying | over
@@ -133,6 +175,61 @@ var dyingTimerMs=0;
 var ringAngleVal=0;
 var ringCx=0, ringCy=0, ringRx=0, ringRy=0;
 var lastTimeMs=0;
+var itemObj=null;
+var itemSpawnTimerMs=0;
+var decoyCount=0;
+var decoyUsedCount=0;
+var speedLeftMs=0;
+var invincibleLeftMs=0;
+var trailList=[];
+var fallingDecoyList=[];
+var souvenirObj=null;
+var dodgedCount=0;
+var rainList=[];
+var rainLeft=0;
+var rainSpawnTimerMs=0;
+var rainIntervalMs=60;
+var rainElapsedSec=0;
+var rainSettleSec=0;
+var thudCoolMs=0;
+var rainPlayerY=0;
+var rainPlayerVY=0;
+var rainBaseY=0;
+var rainLimp=false;
+var rainBodyActive=false;
+var rainBodyVX=0;
+var rainBodyVY=0;
+var souvenirTimerMs=0;
+
+// ---- コレクション：修学旅行のお土産10種（効果なし・集めるだけ） ----
+var SOUVENIRS=[
+  {id:'bokuto',emoji:'⚔️',name:'木刀',desc:'「洞爺湖」と彫られた木刀。買ったそばから全員チャンバラを始める、修学旅行の王道。'},
+  {id:'pennant',emoji:'🚩',name:'ペナント',desc:'行く先々の名前が入った三角の旗。部屋の壁に貼るまでがセット。'},
+  {id:'ehagaki',emoji:'🌄',name:'絵はがき',desc:'名所の写真の絵はがきセット。結局1枚も出さずに、引き出しの奥へ。'},
+  {id:'shiro',emoji:'🏯',name:'お城の模型',desc:'金のシャチホコがまぶしいお城の置物。棚の主役になる。'},
+  {id:'katsura',emoji:'🎩',name:'ちょんまげのかつら',desc:'被れば気分はお侍さん。写真だけ撮って、そっと袋に戻される。'},
+  {id:'chochin',emoji:'🏮',name:'提灯',desc:'名前入りの小さな提灯。夜に灯すと急に風情が出る。'},
+  {id:'manju',emoji:'🥮',name:'温泉まんじゅう',desc:'茶色い皮の温泉まんじゅう。帰りのバスで半分なくなる。'},
+  {id:'kokeshi',emoji:'🎎',name:'こけし',desc:'すました顔のこけし人形。並べると少しずつ顔が違う。'},
+  {id:'kuma',emoji:'🐻',name:'木彫りの熊',desc:'鮭をくわえた木彫りの熊。重いのにみんな買っていく。'},
+  {id:'keyholder',emoji:'🔑',name:'名所キーホルダー',desc:'名所の名前入りプレートのキーホルダー。カバンにジャラジャラ付ける。'}
+];
+var collectionMap={};
+function loadCollection(){
+  try{
+    var raw=window.localStorage.getItem('pillowYokeruCollectionV1');
+    if(raw){ var parsed=JSON.parse(raw); if(parsed&&typeof parsed==='object') collectionMap=parsed; }
+  }catch(loadErr){ collectionMap={}; }
+}
+function saveCollection(){
+  try{ window.localStorage.setItem('pillowYokeruCollectionV1',JSON.stringify(collectionMap)); }catch(saveErr){}
+}
+function collectedKinds(){
+  var n=0;
+  SOUVENIRS.forEach(function(sv){ if(collectionMap[sv.id]>0) n++; });
+  return n;
+}
+loadCollection();
 
 var enemyColors=['#e74c3c','#3498db','#2ecc71','#f39c12','#9b59b6','#e67e22','#1abc9c','#fd79a8'];
 
@@ -165,6 +262,13 @@ function playWindupCue(){ toneSound(1250,1250,0.06,0.05,'square'); }
 function playNearSound(){ toneSound(880,1560,0.09,0.10,'sine'); }
 function playHitSound(){ toneSound(170,55,0.20,0.25,'sine'); }
 function playStartSound(){ toneSound(660,990,0.10,0.12,'triangle'); }
+function playItemSound(){ toneSound(520,1180,0.12,0.12,'triangle'); }
+function playDecoySound(){ toneSound(240,760,0.16,0.16,'square'); }
+function playThud(){
+  if(thudCoolMs>0) return;
+  thudCoolMs=140;
+  toneSound(130,60,0.09,0.05,'sine');
+}
 function playWhoosh(){
   if(!audioCtxObj||!soundOn) return;
   try{
@@ -212,7 +316,12 @@ function resetGame(){
   dollObj={x:viewW/2,y:viewH/2+16,r:19,fallRatio:0,armSwing:0,headTilt:0,legSwing:0,bobPhase:0,bobY:0,prevPX:viewW/2,prevPY:viewH/2+16};
   makeEnemies();
   flyingList=[]; floatTextList=[];
-  elapsedSec=0; throwGapTimerMs=1400; nearMissCount=0; dyingTimerMs=0;
+  elapsedSec=0; throwGapTimerMs=1400; nearMissCount=0; dyingTimerMs=0; isPaused=false;
+  itemObj=null; itemSpawnTimerMs=CFG.itemFirstSpawnMs;
+  decoyCount=0; decoyUsedCount=0; speedLeftMs=0; invincibleLeftMs=0;
+  trailList=[]; fallingDecoyList=[];
+  souvenirObj=null; souvenirTimerMs=CFG.souvenirFirstMs;
+  dodgedCount=0; rainList=[]; rainLeft=0;
   updateHud();
 }
 function rampRatio(sec){ return Math.min(elapsedSec/sec,1); }
@@ -226,7 +335,11 @@ function currentPillowSpeed(){
   return CFG.pillowSpeedStart+(CFG.pillowSpeedMax-CFG.pillowSpeedStart)*rampRatio(CFG.pillowSpeedRampSec);
 }
 function updateHud(){
-  hudLeftEl.textContent='👦 一発アウト';
+  var t='👦';
+  if(decoyCount>0) t+=' 👥×'+decoyCount;
+  if(speedLeftMs>0) t+=' ⚡'+(speedLeftMs/1000).toFixed(1);
+  if(invincibleLeftMs>0) t+=' ✨';
+  hudLeftEl.textContent=t;
   hudRightEl.textContent=elapsedSec.toFixed(1)+'秒';
 }
 function volleyCount(){
@@ -257,6 +370,282 @@ function throwFromEnemy(enemy){
   flyingList.push({x:enemy.x,y:enemy.y-14,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,spin:Math.random()*3,nearCounted:false});
   playWhoosh();
 }
+
+// ---- アイテム（出現のさせ方・数値は解釈値） ----
+function spawnItem(){
+  var type=(Math.random()<0.5)?'speed':'decoy';
+  var x=0, y=0, tries=0;
+  do{
+    x=viewW*0.25+Math.random()*viewW*0.5;
+    y=viewH*0.30+Math.random()*viewH*0.4;
+    tries++;
+    var dx=x-dollObj.x, dy=y-dollObj.y;
+  }while(Math.sqrt(dx*dx+dy*dy)<90 && tries<12);
+  itemObj={type:type,x:x,y:y,lifeMs:CFG.itemLifeMs};
+}
+function decoyPositions(){
+  var list=[];
+  for(var k=1;k<=decoyCount;k++){
+    var targetT=elapsedSec-CFG.decoyDelaySec*k;
+    var pos=null;
+    for(var i=trailList.length-1;i>=0;i--){
+      if(trailList[i].t<=targetT){ pos=trailList[i]; break; }
+    }
+    if(!pos) pos=(trailList.length>0)?trailList[0]:dollObj;
+    list.push({x:pos.x,y:pos.y});
+  }
+  return list;
+}
+function updateItems(dt){
+  if(!itemObj){
+    itemSpawnTimerMs-=dt*1000;
+    if(itemSpawnTimerMs<=0) spawnItem();
+  }
+  if(itemObj){
+    itemObj.lifeMs-=dt*1000;
+    if(itemObj.lifeMs<=0){
+      itemObj=null;
+      itemSpawnTimerMs=CFG.itemIntervalMs;
+    }else{
+      var dx=dollObj.x-itemObj.x, dy=dollObj.y-itemObj.y;
+      if(Math.sqrt(dx*dx+dy*dy)<dollObj.r+17){
+        if(itemObj.type==='speed'){
+          speedLeftMs=CFG.speedMs;
+          floatTextList.push({x:dollObj.x,y:dollObj.y-40,text:'⚡スピード！',lifeMs:800,color:'#ffd94d'});
+          playItemSound();
+          itemObj=null; itemSpawnTimerMs=CFG.itemIntervalMs;
+        }else if(decoyCount<CFG.decoyMax){
+          decoyCount++;
+          floatTextList.push({x:dollObj.x,y:dollObj.y-40,text:'👥身代わり +1',lifeMs:800,color:'#c9a7ff'});
+          playItemSound();
+          itemObj=null; itemSpawnTimerMs=CFG.itemIntervalMs;
+        }
+      }
+    }
+  }
+  if(speedLeftMs>0) speedLeftMs-=dt*1000;
+  if(invincibleLeftMs>0) invincibleLeftMs-=dt*1000;
+  trailList.push({x:dollObj.x,y:dollObj.y,t:elapsedSec});
+  while(trailList.length>0 && trailList[0].t<elapsedSec-1.6) trailList.shift();
+  for(var f=fallingDecoyList.length-1;f>=0;f--){
+    fallingDecoyList[f].lifeMs-=dt*1000;
+    if(fallingDecoyList[f].lifeMs<=0) fallingDecoyList.splice(f,1);
+  }
+}
+function consumeDecoy(){
+  // 身代わり人形は、プレイヤーがぶつかった位置で倒れる
+  var pos={x:dollObj.x,y:dollObj.y};
+  decoyCount--;
+  decoyUsedCount++;
+  fallingDecoyList.push({x:pos.x,y:pos.y,lifeMs:900,maxMs:900});
+  invincibleLeftMs=CFG.invincibleMs;
+  floatTextList.push({x:dollObj.x,y:dollObj.y-44,text:'身代わり！',lifeMs:850,color:'#c9a7ff'});
+  playDecoySound();
+}
+function drawItem(){
+  if(!itemObj) return;
+  var it=itemObj;
+  var pulse=1+Math.sin(elapsedSec*6)*0.08;
+  var alpha=1;
+  if(it.lifeMs<2000) alpha=(Math.floor(elapsedSec*8)%2===0)?0.35:1;
+  ctx2d.save();
+  ctx2d.globalAlpha=alpha;
+  ctx2d.translate(it.x,it.y); ctx2d.scale(pulse,pulse);
+  ctx2d.fillStyle=(it.type==='speed')?'#ffd94d':'#b9a5ff';
+  ctx2d.beginPath(); ctx2d.arc(0,0,16,0,Math.PI*2); ctx2d.fill();
+  ctx2d.strokeStyle='rgba(255,255,255,.9)'; ctx2d.lineWidth=2.5; ctx2d.stroke();
+  ctx2d.font='16px sans-serif'; ctx2d.textAlign='center';
+  ctx2d.fillText(it.type==='speed'?'⚡':'👥',0,6);
+  ctx2d.restore();
+  ctx2d.fillStyle='rgba(0,0,0,.6)'; ctx2d.font='bold 10px sans-serif'; ctx2d.textAlign='center';
+  ctx2d.fillText(it.type==='speed'?'スピード':'身代わり',it.x,it.y+30);
+}
+
+
+// ---- お土産（出現のさせ方・数値は解釈値、効果はなし） ----
+function spawnSouvenir(){
+  var sv=SOUVENIRS[Math.floor(Math.random()*SOUVENIRS.length)];
+  var x=0, y=0, tries=0;
+  do{
+    x=viewW*0.25+Math.random()*viewW*0.5;
+    y=viewH*0.30+Math.random()*viewH*0.4;
+    tries++;
+    var dx=x-dollObj.x, dy=y-dollObj.y;
+  }while(Math.sqrt(dx*dx+dy*dy)<90 && tries<12);
+  souvenirObj={sv:sv,x:x,y:y,lifeMs:CFG.souvenirLifeMs};
+}
+function updateSouvenirs(dt){
+  if(!souvenirObj){
+    souvenirTimerMs-=dt*1000;
+    if(souvenirTimerMs<=0) spawnSouvenir();
+  }
+  if(souvenirObj){
+    souvenirObj.lifeMs-=dt*1000;
+    if(souvenirObj.lifeMs<=0){
+      souvenirObj=null;
+      souvenirTimerMs=CFG.souvenirIntervalMs;
+    }else{
+      var dx=dollObj.x-souvenirObj.x, dy=dollObj.y-souvenirObj.y;
+      if(Math.sqrt(dx*dx+dy*dy)<dollObj.r+17){
+        var sv=souvenirObj.sv;
+        var cnt=(collectionMap[sv.id]||0)+1;
+        collectionMap[sv.id]=cnt;
+        saveCollection();
+        refreshCollectionBtn();
+        floatTextList.push({x:dollObj.x,y:dollObj.y-52,text:(cnt===1?'NEW！ ':'')+'🎁'+sv.name+(cnt>1?'（'+cnt+'個目）':''),lifeMs:950,color:'#ffb84d'});
+        playItemSound();
+        souvenirObj=null;
+        souvenirTimerMs=CFG.souvenirIntervalMs;
+      }
+    }
+  }
+}
+function drawSouvenir(){
+  if(!souvenirObj) return;
+  var it=souvenirObj;
+  var pulse=1+Math.sin(elapsedSec*6)*0.08;
+  var alpha=1;
+  if(it.lifeMs<2000) alpha=(Math.floor(elapsedSec*8)%2===0)?0.35:1;
+  ctx2d.save();
+  ctx2d.globalAlpha=alpha;
+  ctx2d.translate(it.x,it.y); ctx2d.scale(pulse,pulse);
+  ctx2d.fillStyle='#fff6dd';
+  ctx2d.beginPath(); ctx2d.arc(0,0,16,0,Math.PI*2); ctx2d.fill();
+  ctx2d.strokeStyle='#d9a441'; ctx2d.lineWidth=2.5; ctx2d.stroke();
+  ctx2d.font='16px sans-serif'; ctx2d.textAlign='center';
+  ctx2d.fillText(it.sv.emoji,0,6);
+  ctx2d.restore();
+  ctx2d.fillStyle='rgba(0,0,0,.6)'; ctx2d.font='bold 10px sans-serif'; ctx2d.textAlign='center';
+  ctx2d.fillText('お土産',it.x,it.y+30);
+}
+
+
+// ---- ゲームオーバーの枕雨（避けた数だけ上から落ちてきて積もる。自前の簡易物理でBox2D風） ----
+function startRain(){
+  gameState='rain';
+  flyingList=[];
+  rainList=[];
+  rainLeft=dodgedCount;
+  rainSpawnTimerMs=0;
+  rainIntervalMs=Math.max(25,Math.min(90,3200/Math.max(dodgedCount,1)));
+  rainElapsedSec=0;
+  rainSettleSec=0;
+  // キャラは倒れた位置のまま。当たった瞬間から枕と同じ物理で落ちる
+  rainBaseY=dollObj.y;
+  rainPlayerY=dollObj.y;
+  rainPlayerVY=0;
+  rainLimp=false;
+  rainBodyActive=false;
+  rainBodyVX=0;
+  rainBodyVY=0;
+}
+function updateRain(dt){
+  rainElapsedSec+=dt;
+  if(thudCoolMs>0) thudCoolMs-=dt*1000;
+  if(rainLeft>0){
+    rainSpawnTimerMs-=dt*1000;
+    if(rainSpawnTimerMs<=0){
+      rainSpawnTimerMs=rainIntervalMs;
+      rainLeft--;
+      rainList.push({x:20+Math.random()*(viewW-40),y:-24,vx:(Math.random()-0.5)*80,vy:0,ang:(Math.random()-0.5)*0.6,va:(Math.random()-0.5)*3,r:16});
+    }
+  }
+  // プレイヤー本体の落下（枕とまったく同じ重力・床・壁）
+  if(rainBodyActive){
+    rainBodyVY+=1500*dt;
+    dollObj.x+=rainBodyVX*dt;
+    dollObj.y+=rainBodyVY*dt;
+    var flY=viewH-10;
+    if(dollObj.x<32){ dollObj.x=32; rainBodyVX=Math.abs(rainBodyVX)*0.4; }
+    if(dollObj.x>viewW-32){ dollObj.x=viewW-32; rainBodyVX=-Math.abs(rainBodyVX)*0.4; }
+    if(dollObj.y>flY-26){
+      dollObj.y=flY-26;
+      if(rainBodyVY>260) playThud();
+      rainBodyVY=-rainBodyVY*0.46;
+      if(Math.abs(rainBodyVY)<50) rainBodyVY=0;
+      rainBodyVX*=0.78;
+    }
+  }
+  var floorY=viewH-10;
+  var px=dollObj.x, py=dollObj.y+4, pr=26;
+  for(var i=0;i<rainList.length;i++){
+    var b=rainList[i];
+    b.vy+=1500*dt;
+    b.x+=b.vx*dt; b.y+=b.vy*dt; b.ang+=b.va*dt;
+    if(b.x<b.r+6){ b.x=b.r+6; b.vx=Math.abs(b.vx)*0.4; }
+    if(b.x>viewW-b.r-6){ b.x=viewW-b.r-6; b.vx=-Math.abs(b.vx)*0.4; }
+    // プレイヤーとの衝突（枕とまったく同じ物理。当たった瞬間からプレイヤーも物理で落ちる）
+    var dx=b.x-px, dy=b.y-py, minD=b.r+pr, d2=dx*dx+dy*dy;
+    if(d2<minD*minD && d2>0.01){
+      var d=Math.sqrt(d2), nx=dx/d, ny=dy/d;
+      if(!rainBodyActive){
+        b.x=px+nx*minD; b.y=py+ny*minD;
+        var vn=b.vx*nx+b.vy*ny;
+        if(vn<0){ b.vx-=1.5*vn*nx; b.vy-=1.5*vn*ny; b.vx*=0.85; b.vy*=0.85; }
+        rainBodyActive=true;
+        rainBodyVX=b.vx*0.3;
+        rainBodyVY=Math.max(60,b.vy*0.3);
+      }else{
+        var pushP=(minD-d)/2;
+        b.x+=nx*pushP; b.y+=ny*pushP;
+        dollObj.x-=nx*pushP; dollObj.y-=ny*pushP;
+        px=dollObj.x; py=dollObj.y+4;
+        var rvx2=b.vx-rainBodyVX, rvy2=b.vy-rainBodyVY, vn3=rvx2*nx+rvy2*ny;
+        if(vn3<0){
+          var imp2=-1.40*vn3/2;
+          rainBodyVX-=imp2*nx; rainBodyVY-=imp2*ny;
+          b.vx+=imp2*nx; b.vy+=imp2*ny;
+          rainBodyVX*=0.92; rainBodyVY*=0.92; b.vx*=0.92; b.vy*=0.92;
+        }
+      }
+    }
+    if(b.y>floorY-b.r){
+      b.y=floorY-b.r;
+      if(b.vy>260) playThud();
+      b.vy=-b.vy*0.46;
+      if(Math.abs(b.vy)<50) b.vy=0;
+      b.vx*=0.78; b.va*=0.6;
+    }
+  }
+  // 枕同士の衝突（円で近似して積もらせる）
+  for(var iter=0;iter<2;iter++){
+    for(var a=0;a<rainList.length;a++){
+      for(var c=a+1;c<rainList.length;c++){
+        var A=rainList[a], B=rainList[c];
+        var ddx=B.x-A.x, ddy=B.y-A.y, md=A.r+B.r, dd2=ddx*ddx+ddy*ddy;
+        if(dd2<md*md && dd2>0.01){
+          var dd=Math.sqrt(dd2), ux=ddx/dd, uy=ddy/dd, push=(md-dd)/2;
+          A.x-=ux*push; A.y-=uy*push;
+          B.x+=ux*push; B.y+=uy*push;
+          var rvx=B.vx-A.vx, rvy=B.vy-A.vy, vn2=rvx*ux+rvy*uy;
+          if(vn2<0){
+            var imp=-1.40*vn2/2;
+            A.vx-=imp*ux; A.vy-=imp*uy;
+            B.vx+=imp*ux; B.vy+=imp*uy;
+            A.vx*=0.92; A.vy*=0.92; B.vx*=0.92; B.vy*=0.92;
+          }
+        }
+      }
+    }
+    for(var k=0;k<rainList.length;k++){
+      var rb=rainList[k];
+      if(rb.y>floorY-rb.r){ rb.y=floorY-rb.r; if(rb.vy>0) rb.vy=0; }
+      if(rb.x<rb.r+6) rb.x=rb.r+6;
+      if(rb.x>viewW-rb.r-6) rb.x=viewW-rb.r-6;
+    }
+    if(rainBodyActive){
+      if(dollObj.y>floorY-pr){ dollObj.y=floorY-pr; if(rainBodyVY>0) rainBodyVY=0; }
+      if(dollObj.x<pr+6) dollObj.x=pr+6;
+      if(dollObj.x>viewW-pr-6) dollObj.x=viewW-pr-6;
+    }
+  }
+  var maxV=0;
+  rainList.forEach(function(b){ var sp=Math.abs(b.vx)+Math.abs(b.vy); if(sp>maxV) maxV=sp; });
+  if(rainBodyActive){ var sp2=Math.abs(rainBodyVX)+Math.abs(rainBodyVY); if(sp2>maxV) maxV=sp2; }
+  if(rainLeft<=0 && rainList.length>0 && maxV<60){ rainSettleSec+=dt; }else{ rainSettleSec=0; }
+  if((rainLeft<=0 && rainSettleSec>0.7) || rainElapsedSec>14){ endGame(); }
+}
+
 function startDying(){
   playHitSound();
   gameState='dying';
@@ -267,7 +656,7 @@ function endGame(){
   gameState='over';
   resultAreaEl.style.display='block';
   resultTitleEl.textContent='💥 パタン…';
-  resultDetailEl.innerHTML='生存時間 '+elapsedSec.toFixed(1)+'秒 ／ スレスレ '+nearMissCount+'回<br>一発で倒れました';
+  resultDetailEl.innerHTML='生存時間 '+elapsedSec.toFixed(1)+'秒 ／ スレスレ '+nearMissCount+'回 ／ 避けた枕 '+dodgedCount+'個'+(decoyUsedCount>0?' ／ 身代わり '+decoyUsedCount+'回':'')+'<br>一発で倒れました';
   startBtnEl.style.display='none';
   retryBtnEl.style.display='block';
   overlayEl.classList.remove('hidden');
@@ -293,14 +682,17 @@ function updatePuppet(dt){
 
 // ---- 入力：相対ドラッグ1:1のみ ----
 var pointerActive=false,lastPX=0,lastPY=0;
+var isPaused=false;
 function canvasPos(evt){
   var rect=canvasEl.getBoundingClientRect();
   var t=(evt.touches&&evt.touches[0])?evt.touches[0]:evt;
   return {x:t.clientX-rect.left,y:t.clientY-rect.top};
 }
 function onDown(evt){
+  if(gameState==='rain'){ endGame(); return; }
   if(gameState!=='playing') return;
   evt.preventDefault();
+  isPaused=false; // 触れたら再開
   var p=canvasPos(evt);
   pointerActive=true; lastPX=p.x; lastPY=p.y;
 }
@@ -310,10 +702,11 @@ function onMove(evt){
   var p=canvasPos(evt);
   var dx=p.x-lastPX, dy=p.y-lastPY;
   lastPX=p.x; lastPY=p.y;
+  if(speedLeftMs>0){ dx*=CFG.speedMultiplier; dy*=CFG.speedMultiplier; }
   dollObj.x=Math.max(dollObj.r+4,Math.min(viewW-dollObj.r-4,dollObj.x+dx));
   dollObj.y=Math.max(50+dollObj.r+8,Math.min(viewH-dollObj.r-4,dollObj.y+dy));
 }
-function onUp(){ pointerActive=false; }
+function onUp(){ pointerActive=false; if(gameState==='playing') isPaused=true; } // 指を離したら一時停止
 canvasEl.addEventListener('touchstart',onDown,{passive:false});
 canvasEl.addEventListener('touchmove',onMove,{passive:false});
 canvasEl.addEventListener('touchend',onUp);
@@ -321,6 +714,7 @@ canvasEl.addEventListener('touchcancel',onUp);
 canvasEl.addEventListener('mousedown',onDown);
 canvasEl.addEventListener('mousemove',onMove);
 canvasEl.addEventListener('mouseup',onUp);
+window.addEventListener('mouseup',onUp);
 document.addEventListener('touchmove',function(e){
   if(e.target.closest&&e.target.closest('.cardBody')) return;
   if(gameState==='playing') e.preventDefault();
@@ -330,14 +724,21 @@ document.addEventListener('touchmove',function(e){
 function updateGame(dt){
   if(gameState==='dying'){
     updatePuppet(dt);
+    for(var df=fallingDecoyList.length-1;df>=0;df--){
+      fallingDecoyList[df].lifeMs-=dt*1000;
+      if(fallingDecoyList[df].lifeMs<=0) fallingDecoyList.splice(df,1);
+    }
     dyingTimerMs-=dt*1000;
     dollObj.fallRatio=Math.min(1-(Math.max(dyingTimerMs,0)/CFG.dyingMs),1);
-    if(dyingTimerMs<=0) endGame();
+    if(dyingTimerMs<=0){ if(dodgedCount>0){ startRain(); }else{ endGame(); } }
     return;
   }
+  if(gameState==='rain'){ updateRain(dt); return; }
   if(gameState!=='playing') return;
   elapsedSec+=dt;
   updatePuppet(dt);
+  updateItems(dt);
+  updateSouvenirs(dt);
   ringAngleVal+=currentRingSpeed()*dt;
   updateEnemyPositions();
   // 投げる敵を選ぶ
@@ -362,9 +763,17 @@ function updateGame(dt){
     var dx=dollObj.x-fl.x, dy=dollObj.y-fl.y;
     var distNow=Math.sqrt(dx*dx+dy*dy);
     if(distNow<dollObj.r+14){
-      flyingList.splice(i,1);
-      startDying();
-      return;
+      if(invincibleLeftMs>0){
+        // 無敵中はすり抜ける（当たらない）
+      }else if(decoyCount>0){
+        flyingList.splice(i,1);
+        consumeDecoy();
+        continue;
+      }else{
+        flyingList.splice(i,1);
+        startDying();
+        return;
+      }
     }
     if(!fl.nearCounted && distNow>prevDist && prevDist<CFG.nearMissDist && prevDist>=dollObj.r+14){
       fl.nearCounted=true; nearMissCount++;
@@ -373,6 +782,7 @@ function updateGame(dt){
     }
     if(fl.x<-40||fl.x>viewW+40||fl.y<10||fl.y>viewH+40){
       flyingList.splice(i,1);
+      dodgedCount++;
     }
   }
   for(var t=floatTextList.length-1;t>=0;t--){
@@ -394,18 +804,17 @@ function drawPillowShape(x,y,ang,scale){
   ctx2d.quadraticCurveTo(-22,0,-16,-10); ctx2d.closePath(); ctx2d.fill(); ctx2d.stroke();
   ctx2d.restore();
 }
-function drawBoy(){
-  var d=dollObj; if(!d) return;
-  var x=d.x, y=d.y-d.bobY, fallR=d.fallRatio;
+function drawBoyFigure(cx,cy,bobY,legSwing,armSwing,headTilt,fallR){
+  var x=cx, y=cy-bobY;
   // 影
   ctx2d.fillStyle='rgba(0,0,0,.18)';
-  ctx2d.beginPath(); ctx2d.ellipse(d.x,d.y+21,16,5,0,0,Math.PI*2); ctx2d.fill();
+  ctx2d.beginPath(); ctx2d.ellipse(cx,cy+21,16,5,0,0,Math.PI*2); ctx2d.fill();
   ctx2d.save();
   ctx2d.translate(x,y+16);
   ctx2d.rotate(fallR*Math.PI/2*0.92);
   ctx2d.translate(0,-16);
   // 脚：普通に交互に動く。倒れると開く
-  var legL=d.legSwing + fallR*0.7, legR=-d.legSwing - fallR*0.7;
+  var legL=legSwing + fallR*0.7, legR=-legSwing - fallR*0.7;
   var footLX=-5+Math.sin(legL)*13, footLY=17+Math.cos(legL)*13;
   var footRX=5+Math.sin(legR)*13, footRY=17+Math.cos(legR)*13;
   ctx2d.strokeStyle='#ffd9b3'; ctx2d.lineWidth=4.5;
@@ -423,8 +832,8 @@ function drawBoy(){
   ctx2d.beginPath(); ctx2d.moveTo(-10,-8); ctx2d.lineTo(10,-8); ctx2d.lineTo(9,4); ctx2d.lineTo(-9,4); ctx2d.closePath(); ctx2d.fill();
   ctx2d.strokeStyle='#1f8fc0'; ctx2d.lineWidth=1.5; ctx2d.stroke();
   // 腕：脚と反対に振れる普通の腕。倒れると開く
-  var armL=-d.armSwing + fallR*0.95;
-  var armR=d.armSwing - fallR*0.95;
+  var armL=-armSwing + fallR*0.95;
+  var armR=armSwing - fallR*0.95;
   var handLX=-10+Math.sin(armL)*13, handLY=0+Math.cos(armL)*13;
   var handRX=10+Math.sin(armR)*13, handRY=0+Math.cos(armR)*13;
   ctx2d.strokeStyle='#ffd9b3'; ctx2d.lineWidth=4;
@@ -436,7 +845,7 @@ function drawBoy(){
   ctx2d.beginPath(); ctx2d.arc(9,-5,4,0,Math.PI*2); ctx2d.fill();
   // 頭（少しだけ傾く）
   ctx2d.save();
-  ctx2d.translate(0,-4); ctx2d.rotate(d.headTilt); ctx2d.translate(0,4);
+  ctx2d.translate(0,-4); ctx2d.rotate(headTilt); ctx2d.translate(0,4);
   ctx2d.fillStyle='#ffe3c2';
   ctx2d.beginPath(); ctx2d.arc(0,-15,11,0,Math.PI*2); ctx2d.fill();
   // 短い髪（上だけ）
@@ -456,6 +865,43 @@ function drawBoy(){
   ctx2d.restore();
   ctx2d.restore();
 }
+function drawBoy(){
+  var d=dollObj; if(!d) return;
+  var positions=decoyPositions();
+  for(var i=positions.length-1;i>=0;i--){
+    ctx2d.globalAlpha=0.42;
+    drawBoyFigure(positions[i].x,positions[i].y,0,d.legSwing*0.9,d.armSwing*0.9,d.headTilt,0);
+    ctx2d.globalAlpha=1;
+  }
+  fallingDecoyList.forEach(function(fd){
+    var ratio=1-Math.max(fd.lifeMs,0)/fd.maxMs;
+    ctx2d.globalAlpha=1-ratio;
+    drawBoyFigure(fd.x,fd.y,0,0.3,0.3,0,ratio);
+    ctx2d.globalAlpha=1;
+  });
+  if(invincibleLeftMs>0){
+    ctx2d.globalAlpha=(Math.floor(elapsedSec*12)%2===0)?0.30:0.85;
+  }
+  drawBoyFigure(d.x,d.y,d.bobY,d.legSwing,d.armSwing,d.headTilt,d.fallRatio);
+  ctx2d.globalAlpha=1;
+  // スピードの残り時間ゲージ（プレイヤーの周りの輪。真上から時計回りに減る）
+  if(speedLeftMs>0 && gameState==='playing'){
+    var sratio=Math.max(speedLeftMs,0)/CFG.speedMs;
+    ctx2d.beginPath();
+    ctx2d.arc(d.x,d.y,31,0,Math.PI*2);
+    ctx2d.strokeStyle='rgba(255,217,77,.22)';
+    ctx2d.lineWidth=5;
+    ctx2d.stroke();
+    ctx2d.beginPath();
+    ctx2d.arc(d.x,d.y,31,-Math.PI/2,-Math.PI/2+Math.PI*2*sratio);
+    ctx2d.strokeStyle='#ffd94d';
+    ctx2d.lineWidth=5;
+    ctx2d.lineCap='round';
+    ctx2d.stroke();
+    ctx2d.lineCap='butt';
+  }
+}
+
 function drawEnemy(e){
   var shakeX=0, shakeY=0;
   if(e.state==='windup'){
@@ -488,12 +934,31 @@ function drawGame(){
   var tatamiW=(viewW-16)/3;
   for(var gx=1;gx<3;gx++){ ctx2d.beginPath(); ctx2d.moveTo(8+tatamiW*gx,54); ctx2d.lineTo(8+tatamiW*gx,viewH-8); ctx2d.stroke(); }
   ctx2d.beginPath(); ctx2d.moveTo(8,(54+viewH-8)/2); ctx2d.lineTo(viewW-8,(54+viewH-8)/2); ctx2d.stroke();
+  // アイテム
+  drawItem();
+  drawSouvenir();
   // 飛んでる枕
   flyingList.forEach(function(fl){ drawPillowShape(fl.x,fl.y,fl.spin,1); });
   // 敵（周りを囲む）
   enemyList.forEach(drawEnemy);
   // 男の子
   if(dollObj) drawBoy();
+  // ゲームオーバーの枕雨
+  rainList.forEach(function(b){ drawPillowShape(b.x,b.y,b.ang,1); });
+  if(gameState==='rain'){
+    ctx2d.textAlign='center';
+    ctx2d.fillStyle='rgba(20,16,8,.55)';
+    ctx2d.fillRect(0,86,viewW,84);
+    ctx2d.fillStyle='#fff';
+    ctx2d.font='bold 30px sans-serif';
+    ctx2d.fillText('ゲームオーバー',viewW/2,122);
+    ctx2d.font='bold 16px sans-serif';
+    ctx2d.fillStyle='#ffd94d';
+    ctx2d.fillText('避けた枕 '+dodgedCount+'個',viewW/2,150);
+    ctx2d.font='12px sans-serif';
+    ctx2d.fillStyle='rgba(255,255,255,.85)';
+    ctx2d.fillText('タップでスキップ',viewW/2,viewH-16);
+  }
   // フロート文字
   floatTextList.forEach(function(ft){
     ctx2d.globalAlpha=Math.max(ft.lifeMs/650,0);
@@ -505,12 +970,21 @@ function drawGame(){
     ctx2d.fillStyle='rgba(0,0,0,.55)'; ctx2d.font='bold 13px sans-serif'; ctx2d.textAlign='center';
     ctx2d.fillText('構えを見たら動く／一発アウト',viewW/2,viewH-14);
   }
+  if(isPaused&&gameState==='playing'){
+    ctx2d.fillStyle='rgba(10,10,20,.45)';
+    ctx2d.fillRect(0,0,viewW,viewH);
+    ctx2d.fillStyle='#fff'; ctx2d.textAlign='center';
+    ctx2d.font='bold 26px sans-serif';
+    ctx2d.fillText('⏸ 一時停止中',viewW/2,viewH/2-8);
+    ctx2d.font='bold 14px sans-serif';
+    ctx2d.fillText('画面に触れると再開',viewW/2,viewH/2+22);
+  }
 }
 function mainLoop(ts){
   if(!lastTimeMs) lastTimeMs=ts;
   var dt=Math.min((ts-lastTimeMs)/1000,0.05);
   lastTimeMs=ts;
-  updateGame(dt);
+  if(!isPaused) updateGame(dt);
   drawGame();
   requestAnimationFrame(mainLoop);
 }
@@ -539,6 +1013,62 @@ if(soundBtnEl){
     if(soundOn){ initAudio(); playStartSound(); }
   });
 }
+
+var collectionBtnEl=document.getElementById('collectionBtn');
+var collectionOverlayEl=document.getElementById('collectionOverlay');
+var collectionGridEl=document.getElementById('collectionGrid');
+var collectionDetailEl=document.getElementById('collectionDetail');
+var collectionProgressEl=document.getElementById('collectionProgress');
+var collectionCloseBtnEl=document.getElementById('collectionCloseBtn');
+function refreshCollectionBtn(){
+  if(collectionBtnEl) collectionBtnEl.textContent='📖 コレクション（'+collectedKinds()+'/10）';
+}
+function renderCollection(){
+  if(!collectionGridEl) return;
+  collectionProgressEl.textContent='集めた数 '+collectedKinds()+' / 10';
+  collectionGridEl.innerHTML='';
+  SOUVENIRS.forEach(function(sv){
+    var cnt=collectionMap[sv.id]||0;
+    var cell=document.createElement('div');
+    cell.className='collCell'+(cnt>0?'':' locked');
+    var emojiDiv=document.createElement('div');
+    emojiDiv.className='emoji';
+    emojiDiv.textContent=(cnt>0)?sv.emoji:'❓';
+    var nameDiv=document.createElement('div');
+    nameDiv.className='cname';
+    nameDiv.textContent=(cnt>0)?(sv.name+(cnt>1?' ×'+cnt:'')):'？？？';
+    cell.appendChild(emojiDiv);
+    cell.appendChild(nameDiv);
+    if(cnt>0){
+      cell.addEventListener('click',function(){
+        var cells=collectionGridEl.children;
+        for(var ci=0;ci<cells.length;ci++) cells[ci].classList.remove('selected');
+        cell.classList.add('selected');
+        collectionDetailEl.innerHTML='';
+        var big=document.createElement('div'); big.className='bigEmoji'; big.textContent=sv.emoji;
+        var nm=document.createElement('div'); nm.className='dname'; nm.textContent=sv.name+(cnt>1?'（'+cnt+'個）':'');
+        var ds=document.createElement('div'); ds.textContent=sv.desc;
+        collectionDetailEl.appendChild(big);
+        collectionDetailEl.appendChild(nm);
+        collectionDetailEl.appendChild(ds);
+      });
+    }
+    collectionGridEl.appendChild(cell);
+  });
+}
+if(collectionBtnEl&&collectionOverlayEl){
+  collectionBtnEl.addEventListener('click',function(){
+    renderCollection();
+    collectionOverlayEl.classList.remove('hiddenColl');
+  });
+}
+if(collectionCloseBtnEl&&collectionOverlayEl){
+  collectionCloseBtnEl.addEventListener('click',function(){
+    collectionOverlayEl.classList.add('hiddenColl');
+  });
+}
+refreshCollectionBtn();
+
 
 retryBtnEl.addEventListener('click',function(){
   resultAreaEl.style.display='none';
