@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>枕よける君（仮） v8</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden;background:#141b33;font-family:sans-serif;touch-action:none;overscroll-behavior:none}
+  #gameCanvas{display:block;width:100%;height:100%}
+  #hudBar{position:fixed;top:0;left:0;right:0;padding:calc(6px + env(safe-area-inset-top,0px)) 12px 6px;display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:14px;font-weight:bold;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none;z-index:5}
+  #hudBar .verLabel{font-size:11px;opacity:.85;font-weight:normal}
+  #overlayCard{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,14,30,.72);z-index:10;padding:16px}
+  #overlayCard.hidden{display:none}
+  .cardBox{background:#fffdf5;border-radius:18px;max-width:420px;width:100%;max-height:92dvh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+  .cardHead{padding:18px 20px 8px;text-align:center}
+  .cardHead h1{font-size:23px;color:#2a2f4a}
+  .cardHead .subTitle{font-size:12px;color:#8a7f5c;margin-top:4px}
+  .cardBody{padding:6px 20px 12px;overflow-y:auto;touch-action:pan-y;font-size:14px;line-height:1.75;color:#333;scrollbar-width:thin}
+  .cardBody::-webkit-scrollbar{width:5px}
+  .cardBody::-webkit-scrollbar-thumb{background:#cbbf9a;border-radius:3px}
+  .cardBody b{color:#b3541e}
+  .cardFoot{padding:12px 20px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid #eee3c2}
+  #startBtn,#retryBtn{display:block;width:100%;padding:15px;font-size:18px;font-weight:bold;color:#fff;background:#e07b39;border:none;border-radius:12px;cursor:pointer}
+  #startBtn:active,#retryBtn:active{background:#c9652a}
+  #soundBtn{display:block;width:100%;padding:10px;margin-top:10px;font-size:14px;font-weight:bold;color:#2a2f4a;background:#efe6c8;border:1px solid #d8c9a8;border-radius:12px;cursor:pointer}
+  #soundBtn:active{background:#e2d5ae}
+  #prepStatus{font-size:11px;color:#999;text-align:center;margin-top:8px;min-height:14px}
+  #demoWrap{margin:4px 0 2px}
+  #demoCanvas{display:block;width:100%;height:auto;border-radius:12px;background:#c9b458}
+  #demoCaption{text-align:center;font-size:17px;font-weight:bold;color:#b3541e;min-height:26px;margin-top:6px}
+  .shortHelp{text-align:center;font-size:14px;line-height:1.9}
+  #resultArea{display:none;text-align:center;padding:4px 0 8px}
+  #resultArea .bigResult{font-size:26px;font-weight:bold;color:#2a2f4a}
+  #resultArea .detailResult{font-size:13px;color:#666;margin-top:6px;line-height:1.7}
+</style>
+</head>
+<body>
+<script>
+window.addEventListener('error',function(e){
+  var el=document.getElementById('prepStatus');
+  if(el){el.textContent='準備エラー: '+(e.message||'不明なエラー');el.style.color='#c00';}
+});
+</script>
+<canvas id="gameCanvas"></canvas>
+<div id="hudBar">
+  <span id="hudLeft">👦 一発アウト</span>
+  <span class="verLabel">枕よける君（仮） v8</span>
+  <span id="hudRight">0.0秒</span>
+</div>
+
+<div id="overlayCard">
+  <div class="cardBox">
+    <div class="cardHead">
+      <h1>👦 枕よける君（仮）</h1>
+      <div class="subTitle">② よけ専サバイバル改 ／ v8（普通の男の子＋音追加版）</div>
+    </div>
+    <div class="cardBody" id="helpBody">
+      <div id="demoWrap">
+        <canvas id="demoCanvas" width="680" height="500"></canvas>
+        <div id="demoCaption">敵が 構えたら…</div>
+      </div>
+      <p class="shortHelp">👆 ドラッグで うごく<br>❗ 構えたら よける<br>💥 当たると 一発アウト</p>
+      <div id="resultArea">
+        <div class="bigResult" id="resultTitle"></div>
+        <div class="detailResult" id="resultDetail"></div>
+      </div>
+    </div>
+    <div class="cardFoot">
+      <button id="startBtn">スタート</button>
+      <button id="retryBtn" style="display:none">もう一度</button>
+      <button id="soundBtn" type="button">🔊 音 ON</button>
+      <div id="prepStatus">準備中…</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var canvasEl=document.getElementById('gameCanvas');
+var ctx2d=canvasEl.getContext('2d');
+var hudLeftEl=document.getElementById('hudLeft');
+var hudRightEl=document.getElementById('hudRight');
+var overlayEl=document.getElementById('overlayCard');
+var startBtnEl=document.getElementById('startBtn');
+var retryBtnEl=document.getElementById('retryBtn');
+var prepEl=document.getElementById('prepStatus');
+var resultAreaEl=document.getElementById('resultArea');
+var resultTitleEl=document.getElementById('resultTitle');
+var resultDetailEl=document.getElementById('resultDetail');
+
+var viewW=0, viewH=0, dprVal=1;
+function resizeView(){
+  dprVal=Math.min(window.devicePixelRatio||1,2);
+  viewW=window.innerWidth; viewH=window.innerHeight;
+  canvasEl.width=Math.floor(viewW*dprVal); canvasEl.height=Math.floor(viewH*dprVal);
+  canvasEl.style.width=viewW+'px'; canvasEl.style.height=viewH+'px';
+  ctx2d.setTransform(dprVal,0,0,dprVal,0,0);
+}
+window.addEventListener('resize',resizeView);
+resizeView();
+
+// ---- 解釈値 ----
+var CFG={
+  enemyCount:12,
+  windupStartMs:780,
+  windupMinMs:430,
+  windupRampSec:75,
+  throwGapStartMs:1050,
+  throwGapMinMs:420,
+  throwGapRampSec:75,
+  pillowSpeedStart:300,
+  pillowSpeedMax:470,
+  pillowSpeedRampSec:75,
+  aimSpreadRad:0.16,
+  nearMissDist:54,
+  ringSpeedStart:0.30,
+  ringSpeedMax:0.80,
+  ringSpeedRampSec:75,
+  dyingMs:950
+};
+
+var gameState='title'; // title | playing | dying | over
+var dollObj=null;
+var enemyList=[];
+var flyingList=[];
+var floatTextList=[];
+var elapsedSec=0;
+var throwGapTimerMs=0;
+var nearMissCount=0;
+var dyingTimerMs=0;
+var ringAngleVal=0;
+var ringCx=0, ringCy=0, ringRx=0, ringRy=0;
+var lastTimeMs=0;
+
+var enemyColors=['#e74c3c','#3498db','#2ecc71','#f39c12','#9b59b6','#e67e22','#1abc9c','#fd79a8'];
+
+
+// ---- 効果音（WebAudio・外部ファイルなし。音の割り当ては解釈） ----
+// 構え＝小さなピッ／投げる＝ヒュッ／スレスレ＝ピロン／当たる＝ボン／開始＝ポップ
+var audioCtxObj=null, soundOn=true;
+function initAudio(){
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(AC&&!audioCtxObj) audioCtxObj=new AC();
+    if(audioCtxObj&&audioCtxObj.state==='suspended') audioCtxObj.resume();
+  }catch(audioErr){ audioCtxObj=null; }
+}
+function toneSound(freqFrom,freqTo,dur,vol,type){
+  if(!audioCtxObj||!soundOn) return;
+  try{
+    var t0=audioCtxObj.currentTime;
+    var osc=audioCtxObj.createOscillator(); osc.type=type||'sine';
+    osc.frequency.setValueAtTime(freqFrom,t0);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(freqTo,1),t0+dur);
+    var gain=audioCtxObj.createGain();
+    gain.gain.setValueAtTime(vol,t0);
+    gain.gain.exponentialRampToValueAtTime(0.01,t0+dur);
+    osc.connect(gain); gain.connect(audioCtxObj.destination);
+    osc.start(); osc.stop(t0+dur+0.02);
+  }catch(soundErr){ /* 音が出なくてもゲームは続ける */ }
+}
+function playWindupCue(){ toneSound(1250,1250,0.06,0.05,'square'); }
+function playNearSound(){ toneSound(880,1560,0.09,0.10,'sine'); }
+function playHitSound(){ toneSound(170,55,0.20,0.25,'sine'); }
+function playStartSound(){ toneSound(660,990,0.10,0.12,'triangle'); }
+function playWhoosh(){
+  if(!audioCtxObj||!soundOn) return;
+  try{
+    var dur=0.32, sr=audioCtxObj.sampleRate;
+    var buf=audioCtxObj.createBuffer(1,Math.floor(sr*dur),sr);
+    var data=buf.getChannelData(0);
+    for(var i=0;i<data.length;i++) data[i]=(Math.random()*2-1)*(1-i/data.length);
+    var src=audioCtxObj.createBufferSource(); src.buffer=buf;
+    var filt=audioCtxObj.createBiquadFilter(); filt.type='bandpass'; filt.Q.value=1.1;
+    filt.frequency.setValueAtTime(1300,audioCtxObj.currentTime);
+    filt.frequency.exponentialRampToValueAtTime(280,audioCtxObj.currentTime+dur);
+    var gain=audioCtxObj.createGain();
+    gain.gain.setValueAtTime(0.16,audioCtxObj.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01,audioCtxObj.currentTime+dur);
+    src.connect(filt); filt.connect(gain); gain.connect(audioCtxObj.destination);
+    src.start();
+  }catch(soundErr){ /* 音が出なくてもゲームは続ける */ }
+}
+
+function makeEnemies(){
+  enemyList=[];
+  ringCx=viewW/2; ringCy=viewH/2+16;
+  ringRx=Math.max(viewW/2-34,60); ringRy=Math.max(viewH/2-58,80);
+  ringAngleVal=0;
+  for(var i=0;i<CFG.enemyCount;i++){
+    var angOff=(i/CFG.enemyCount)*Math.PI*2 - Math.PI/2;
+    enemyList.push({
+      x:ringCx+Math.cos(angOff)*ringRx, y:ringCy+Math.sin(angOff)*ringRy,
+      angleOffset:angOff,
+      color:enemyColors[i%enemyColors.length], state:'idle', windupLeftMs:0
+    });
+  }
+}
+function updateEnemyPositions(){
+  enemyList.forEach(function(e){
+    var a=e.angleOffset+ringAngleVal;
+    e.x=ringCx+Math.cos(a)*ringRx;
+    e.y=ringCy+Math.sin(a)*ringRy;
+  });
+}
+function currentRingSpeed(){
+  return CFG.ringSpeedStart+(CFG.ringSpeedMax-CFG.ringSpeedStart)*rampRatio(CFG.ringSpeedRampSec);
+}
+function resetGame(){
+  dollObj={x:viewW/2,y:viewH/2+16,r:19,fallRatio:0,armSwing:0,headTilt:0,legSwing:0,bobPhase:0,bobY:0,prevPX:viewW/2,prevPY:viewH/2+16};
+  makeEnemies();
+  flyingList=[]; floatTextList=[];
+  elapsedSec=0; throwGapTimerMs=1400; nearMissCount=0; dyingTimerMs=0;
+  updateHud();
+}
+function rampRatio(sec){ return Math.min(elapsedSec/sec,1); }
+function currentWindupMs(){
+  return CFG.windupStartMs+(CFG.windupMinMs-CFG.windupStartMs)*rampRatio(CFG.windupRampSec);
+}
+function currentGapMs(){
+  return CFG.throwGapStartMs+(CFG.throwGapMinMs-CFG.throwGapStartMs)*rampRatio(CFG.throwGapRampSec);
+}
+function currentPillowSpeed(){
+  return CFG.pillowSpeedStart+(CFG.pillowSpeedMax-CFG.pillowSpeedStart)*rampRatio(CFG.pillowSpeedRampSec);
+}
+function updateHud(){
+  hudLeftEl.textContent='👦 一発アウト';
+  hudRightEl.textContent=elapsedSec.toFixed(1)+'秒';
+}
+function volleyCount(){
+  // 解釈値：経過時間で同時投げ人数の確率が変わる
+  var roll=Math.random();
+  if(elapsedSec<20) return 1;
+  if(elapsedSec<50) return (roll<0.30)?2:1;
+  if(roll<0.20) return 3;
+  if(roll<0.55) return 2;
+  return 1;
+}
+function startVolley(){
+  var wantCnt=volleyCount();
+  var idleOnes=enemyList.filter(function(e){return e.state==='idle';});
+  for(var n=0;n<wantCnt && idleOnes.length>0;n++){
+    var idx=Math.floor(Math.random()*idleOnes.length);
+    var pick=idleOnes.splice(idx,1)[0];
+    pick.state='windup';
+    pick.windupLeftMs=currentWindupMs()+(Math.random()*120);
+  }
+  if(wantCnt>0) playWindupCue();
+}
+function throwFromEnemy(enemy){
+  enemy.state='idle';
+  var baseAng=Math.atan2(dollObj.y-enemy.y, dollObj.x-enemy.x);
+  var ang=baseAng+(Math.random()-0.5)*CFG.aimSpreadRad*2;
+  var spd=currentPillowSpeed()*(0.92+Math.random()*0.16);
+  flyingList.push({x:enemy.x,y:enemy.y-14,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,spin:Math.random()*3,nearCounted:false});
+  playWhoosh();
+}
+function startDying(){
+  playHitSound();
+  gameState='dying';
+  dyingTimerMs=CFG.dyingMs;
+  floatTextList.push({x:dollObj.x,y:dollObj.y-40,text:'💥',lifeMs:900,color:'#ff6b6b'});
+}
+function endGame(){
+  gameState='over';
+  resultAreaEl.style.display='block';
+  resultTitleEl.textContent='💥 パタン…';
+  resultDetailEl.innerHTML='生存時間 '+elapsedSec.toFixed(1)+'秒 ／ スレスレ '+nearMissCount+'回<br>一発で倒れました';
+  startBtnEl.style.display='none';
+  retryBtnEl.style.display='block';
+  overlayEl.classList.remove('hidden');
+}
+
+// ---- 男の子アニメ：位置はドラッグ1:1のまま、走る手足の動きは見た目だけ ----
+function updatePuppet(dt){
+  var d=dollObj; if(!d) return;
+  var frameScale=Math.min(dt*60,3);
+  var vx=(d.x-d.prevPX)/Math.max(dt,0.001);
+  var vy=(d.y-d.prevPY)/Math.max(dt,0.001);
+  d.prevPX=d.x; d.prevPY=d.y;
+  var speed=Math.sqrt(vx*vx+vy*vy);
+  d.bobPhase+=dt*(4+speed*0.045);
+  // 腕は脚と反対に自然に振れる（走りモーション）
+  var runAmt=Math.min(speed*0.0016,0.55);
+  d.legSwing=Math.sin(d.bobPhase)*runAmt;
+  d.armSwing=Math.sin(d.bobPhase)*runAmt;
+  var headTarget=Math.max(-0.18,Math.min(0.18,vx*0.00022));
+  d.headTilt+=(headTarget-d.headTilt)*Math.min(0.10*frameScale,1);
+  d.bobY=Math.abs(Math.sin(d.bobPhase))*Math.min(speed*0.008,3);
+}
+
+// ---- 入力：相対ドラッグ1:1のみ ----
+var pointerActive=false,lastPX=0,lastPY=0;
+function canvasPos(evt){
+  var rect=canvasEl.getBoundingClientRect();
+  var t=(evt.touches&&evt.touches[0])?evt.touches[0]:evt;
+  return {x:t.clientX-rect.left,y:t.clientY-rect.top};
+}
+function onDown(evt){
+  if(gameState!=='playing') return;
+  evt.preventDefault();
+  var p=canvasPos(evt);
+  pointerActive=true; lastPX=p.x; lastPY=p.y;
+}
+function onMove(evt){
+  if(!pointerActive||gameState!=='playing'||!dollObj) return;
+  evt.preventDefault();
+  var p=canvasPos(evt);
+  var dx=p.x-lastPX, dy=p.y-lastPY;
+  lastPX=p.x; lastPY=p.y;
+  dollObj.x=Math.max(dollObj.r+4,Math.min(viewW-dollObj.r-4,dollObj.x+dx));
+  dollObj.y=Math.max(50+dollObj.r+8,Math.min(viewH-dollObj.r-4,dollObj.y+dy));
+}
+function onUp(){ pointerActive=false; }
+canvasEl.addEventListener('touchstart',onDown,{passive:false});
+canvasEl.addEventListener('touchmove',onMove,{passive:false});
+canvasEl.addEventListener('touchend',onUp);
+canvasEl.addEventListener('touchcancel',onUp);
+canvasEl.addEventListener('mousedown',onDown);
+canvasEl.addEventListener('mousemove',onMove);
+canvasEl.addEventListener('mouseup',onUp);
+document.addEventListener('touchmove',function(e){
+  if(e.target.closest&&e.target.closest('.cardBody')) return;
+  if(gameState==='playing') e.preventDefault();
+},{passive:false});
+
+// ---- 更新 ----
+function updateGame(dt){
+  if(gameState==='dying'){
+    updatePuppet(dt);
+    dyingTimerMs-=dt*1000;
+    dollObj.fallRatio=Math.min(1-(Math.max(dyingTimerMs,0)/CFG.dyingMs),1);
+    if(dyingTimerMs<=0) endGame();
+    return;
+  }
+  if(gameState!=='playing') return;
+  elapsedSec+=dt;
+  updatePuppet(dt);
+  ringAngleVal+=currentRingSpeed()*dt;
+  updateEnemyPositions();
+  // 投げる敵を選ぶ
+  throwGapTimerMs-=dt*1000;
+  if(throwGapTimerMs<=0){
+    startVolley();
+    throwGapTimerMs=currentGapMs();
+  }
+  // 敵の構え→投げる
+  enemyList.forEach(function(e){
+    if(e.state==='windup'){
+      e.windupLeftMs-=dt*1000;
+      if(e.windupLeftMs<=0) throwFromEnemy(e);
+    }
+  });
+  // 飛行枕
+  for(var i=flyingList.length-1;i>=0;i--){
+    var fl=flyingList[i];
+    var prevDx=dollObj.x-fl.x, prevDy=dollObj.y-fl.y;
+    var prevDist=Math.sqrt(prevDx*prevDx+prevDy*prevDy);
+    fl.x+=fl.vx*dt; fl.y+=fl.vy*dt; fl.spin+=dt*8;
+    var dx=dollObj.x-fl.x, dy=dollObj.y-fl.y;
+    var distNow=Math.sqrt(dx*dx+dy*dy);
+    if(distNow<dollObj.r+14){
+      flyingList.splice(i,1);
+      startDying();
+      return;
+    }
+    if(!fl.nearCounted && distNow>prevDist && prevDist<CFG.nearMissDist && prevDist>=dollObj.r+14){
+      fl.nearCounted=true; nearMissCount++;
+      playNearSound();
+      floatTextList.push({x:dollObj.x,y:dollObj.y-38,text:'スレスレ！',lifeMs:650,color:'#ffd94d'});
+    }
+    if(fl.x<-40||fl.x>viewW+40||fl.y<10||fl.y>viewH+40){
+      flyingList.splice(i,1);
+    }
+  }
+  for(var t=floatTextList.length-1;t>=0;t--){
+    floatTextList[t].lifeMs-=dt*1000;
+    floatTextList[t].y-=dt*26;
+    if(floatTextList[t].lifeMs<=0) floatTextList.splice(t,1);
+  }
+  updateHud();
+}
+
+// ---- 描画 ----
+function drawPillowShape(x,y,ang,scale){
+  ctx2d.save(); ctx2d.translate(x,y); ctx2d.rotate(ang); ctx2d.scale(scale,scale);
+  ctx2d.fillStyle='#fff8ee';
+  ctx2d.strokeStyle='#d8c9a8'; ctx2d.lineWidth=2;
+  ctx2d.beginPath();
+  ctx2d.moveTo(-16,-10); ctx2d.quadraticCurveTo(0,-16,16,-10);
+  ctx2d.quadraticCurveTo(22,0,16,10); ctx2d.quadraticCurveTo(0,16,-16,10);
+  ctx2d.quadraticCurveTo(-22,0,-16,-10); ctx2d.closePath(); ctx2d.fill(); ctx2d.stroke();
+  ctx2d.restore();
+}
+function drawBoy(){
+  var d=dollObj; if(!d) return;
+  var x=d.x, y=d.y-d.bobY, fallR=d.fallRatio;
+  // 影
+  ctx2d.fillStyle='rgba(0,0,0,.18)';
+  ctx2d.beginPath(); ctx2d.ellipse(d.x,d.y+21,16,5,0,0,Math.PI*2); ctx2d.fill();
+  ctx2d.save();
+  ctx2d.translate(x,y+16);
+  ctx2d.rotate(fallR*Math.PI/2*0.92);
+  ctx2d.translate(0,-16);
+  // 脚：普通に交互に動く。倒れると開く
+  var legL=d.legSwing + fallR*0.7, legR=-d.legSwing - fallR*0.7;
+  var footLX=-5+Math.sin(legL)*13, footLY=17+Math.cos(legL)*13;
+  var footRX=5+Math.sin(legR)*13, footRY=17+Math.cos(legR)*13;
+  ctx2d.strokeStyle='#ffd9b3'; ctx2d.lineWidth=4.5;
+  ctx2d.beginPath(); ctx2d.moveTo(-5,10); ctx2d.lineTo(footLX,footLY); ctx2d.stroke();
+  ctx2d.beginPath(); ctx2d.moveTo(5,10); ctx2d.lineTo(footRX,footRY); ctx2d.stroke();
+  // 靴
+  ctx2d.fillStyle='#2266cc';
+  ctx2d.beginPath(); ctx2d.arc(footLX,footLY,3.4,0,Math.PI*2); ctx2d.fill();
+  ctx2d.beginPath(); ctx2d.arc(footRX,footRY,3.4,0,Math.PI*2); ctx2d.fill();
+  // 半ズボン
+  ctx2d.fillStyle='#2f4f9f';
+  ctx2d.beginPath(); ctx2d.moveTo(-9,2); ctx2d.lineTo(9,2); ctx2d.lineTo(10,12); ctx2d.lineTo(1,12); ctx2d.lineTo(0,7); ctx2d.lineTo(-1,12); ctx2d.lineTo(-10,12); ctx2d.closePath(); ctx2d.fill();
+  // Tシャツ（体）
+  ctx2d.fillStyle='#37b6e8';
+  ctx2d.beginPath(); ctx2d.moveTo(-10,-8); ctx2d.lineTo(10,-8); ctx2d.lineTo(9,4); ctx2d.lineTo(-9,4); ctx2d.closePath(); ctx2d.fill();
+  ctx2d.strokeStyle='#1f8fc0'; ctx2d.lineWidth=1.5; ctx2d.stroke();
+  // 腕：脚と反対に振れる普通の腕。倒れると開く
+  var armL=-d.armSwing + fallR*0.95;
+  var armR=d.armSwing - fallR*0.95;
+  var handLX=-10+Math.sin(armL)*13, handLY=0+Math.cos(armL)*13;
+  var handRX=10+Math.sin(armR)*13, handRY=0+Math.cos(armR)*13;
+  ctx2d.strokeStyle='#ffd9b3'; ctx2d.lineWidth=4;
+  ctx2d.beginPath(); ctx2d.moveTo(-9,-5); ctx2d.lineTo(handLX,handLY); ctx2d.stroke();
+  ctx2d.beginPath(); ctx2d.moveTo(9,-5); ctx2d.lineTo(handRX,handRY); ctx2d.stroke();
+  // 袖
+  ctx2d.fillStyle='#37b6e8';
+  ctx2d.beginPath(); ctx2d.arc(-9,-5,4,0,Math.PI*2); ctx2d.fill();
+  ctx2d.beginPath(); ctx2d.arc(9,-5,4,0,Math.PI*2); ctx2d.fill();
+  // 頭（少しだけ傾く）
+  ctx2d.save();
+  ctx2d.translate(0,-4); ctx2d.rotate(d.headTilt); ctx2d.translate(0,4);
+  ctx2d.fillStyle='#ffe3c2';
+  ctx2d.beginPath(); ctx2d.arc(0,-15,11,0,Math.PI*2); ctx2d.fill();
+  // 短い髪（上だけ）
+  ctx2d.fillStyle='#3a2a1a';
+  ctx2d.beginPath(); ctx2d.arc(0,-17,11,Math.PI*1.02,Math.PI*1.98); ctx2d.fill();
+  ctx2d.beginPath(); ctx2d.moveTo(-11,-17); ctx2d.quadraticCurveTo(-6,-24,0,-22); ctx2d.quadraticCurveTo(5,-25,11,-17); ctx2d.lineTo(11,-15); ctx2d.lineTo(-11,-15); ctx2d.closePath(); ctx2d.fill();
+  ctx2d.fillStyle='#222';
+  if(fallR>0.4){
+    ctx2d.font='bold 9px sans-serif'; ctx2d.textAlign='center';
+    ctx2d.fillText('×',-4,-13); ctx2d.fillText('×',4,-13);
+  }else{
+    ctx2d.beginPath(); ctx2d.arc(-4,-14,1.6,0,Math.PI*2); ctx2d.fill();
+    ctx2d.beginPath(); ctx2d.arc(4,-14,1.6,0,Math.PI*2); ctx2d.fill();
+    ctx2d.strokeStyle='#b36b3a'; ctx2d.lineWidth=1.2;
+    ctx2d.beginPath(); ctx2d.arc(0,-10,3,0.15*Math.PI,0.85*Math.PI); ctx2d.stroke();
+  }
+  ctx2d.restore();
+  ctx2d.restore();
+}
+function drawEnemy(e){
+  var shakeX=0, shakeY=0;
+  if(e.state==='windup'){
+    shakeX=(Math.random()-0.5)*3.4; shakeY=(Math.random()-0.5)*2.4;
+  }
+  var ex=e.x+shakeX, ey=e.y+shakeY;
+  ctx2d.fillStyle='rgba(0,0,0,.18)';
+  ctx2d.beginPath(); ctx2d.ellipse(e.x,e.y+19,15,4.5,0,0,Math.PI*2); ctx2d.fill();
+  ctx2d.fillStyle=e.color;
+  ctx2d.beginPath(); ctx2d.arc(ex,ey,17,0,Math.PI*2); ctx2d.fill();
+  ctx2d.strokeStyle='rgba(0,0,0,.25)'; ctx2d.lineWidth=1.5; ctx2d.stroke();
+  ctx2d.font='16px sans-serif'; ctx2d.textAlign='center';
+  ctx2d.fillText(e.state==='windup'?'😤':'🙂',ex,ey+5);
+  if(e.state==='windup'){
+    // 構え：頭の上に枕を掲げる
+    drawPillowShape(ex,ey-30,0.15,0.95);
+    ctx2d.fillStyle='#ff3b30';
+    ctx2d.font='bold 20px sans-serif';
+    ctx2d.fillText('！',ex+16,ey-26);
+    // 残り構え時間のリング
+    var ratio=Math.max(e.windupLeftMs,0)/CFG.windupStartMs;
+    ctx2d.strokeStyle='rgba(255,59,48,.85)'; ctx2d.lineWidth=3;
+    ctx2d.beginPath(); ctx2d.arc(ex,ey,23,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-ratio)); ctx2d.stroke();
+  }
+}
+function drawGame(){
+  ctx2d.fillStyle='#2e4a3a'; ctx2d.fillRect(0,0,viewW,viewH);
+  ctx2d.fillStyle='#c9b458'; ctx2d.fillRect(8,54,viewW-16,viewH-62);
+  ctx2d.strokeStyle='rgba(120,100,40,.35)'; ctx2d.lineWidth=2;
+  var tatamiW=(viewW-16)/3;
+  for(var gx=1;gx<3;gx++){ ctx2d.beginPath(); ctx2d.moveTo(8+tatamiW*gx,54); ctx2d.lineTo(8+tatamiW*gx,viewH-8); ctx2d.stroke(); }
+  ctx2d.beginPath(); ctx2d.moveTo(8,(54+viewH-8)/2); ctx2d.lineTo(viewW-8,(54+viewH-8)/2); ctx2d.stroke();
+  // 飛んでる枕
+  flyingList.forEach(function(fl){ drawPillowShape(fl.x,fl.y,fl.spin,1); });
+  // 敵（周りを囲む）
+  enemyList.forEach(drawEnemy);
+  // 男の子
+  if(dollObj) drawBoy();
+  // フロート文字
+  floatTextList.forEach(function(ft){
+    ctx2d.globalAlpha=Math.max(ft.lifeMs/650,0);
+    ctx2d.fillStyle=ft.color; ctx2d.font='bold 16px sans-serif'; ctx2d.textAlign='center';
+    ctx2d.fillText(ft.text,ft.x,ft.y);
+    ctx2d.globalAlpha=1;
+  });
+  if(gameState==='playing'){
+    ctx2d.fillStyle='rgba(0,0,0,.55)'; ctx2d.font='bold 13px sans-serif'; ctx2d.textAlign='center';
+    ctx2d.fillText('構えを見たら動く／一発アウト',viewW/2,viewH-14);
+  }
+}
+function mainLoop(ts){
+  if(!lastTimeMs) lastTimeMs=ts;
+  var dt=Math.min((ts-lastTimeMs)/1000,0.05);
+  lastTimeMs=ts;
+  updateGame(dt);
+  drawGame();
+  requestAnimationFrame(mainLoop);
+}
+function startGame(){
+  initAudio();
+  playStartSound();
+  resizeView();
+  resetGame();
+  gameState='playing';
+  overlayEl.classList.add('hidden');
+}
+try{
+  resetGame();
+  drawGame();
+  prepEl.textContent='準備OK';
+  requestAnimationFrame(mainLoop);
+}catch(err){
+  prepEl.textContent='準備エラー: '+err.message; prepEl.style.color='#c00';
+}
+startBtnEl.addEventListener('click',startGame);
+var soundBtnEl=document.getElementById('soundBtn');
+if(soundBtnEl){
+  soundBtnEl.addEventListener('click',function(){
+    soundOn=!soundOn;
+    soundBtnEl.textContent=soundOn?'🔊 音 ON':'🔇 音 OFF';
+    if(soundOn){ initAudio(); playStartSound(); }
+  });
+}
+
+retryBtnEl.addEventListener('click',function(){
+  resultAreaEl.style.display='none';
+  retryBtnEl.style.display='none';
+  startBtnEl.style.display='block';
+  startGame();
+});
+})();
+</script>
+<script>
+(function(){
+'use strict';
+// ---- アニメヘルプ（自動ループ再生・文字はキャプションだけ） ----
+var demoCanvasEl=document.getElementById('demoCanvas');
+var demoCaptionEl=document.getElementById('demoCaption');
+var demoOverlayEl=document.getElementById('overlayCard');
+if(!demoCanvasEl||!demoCaptionEl) return;
+var dctx=demoCanvasEl.getContext('2d');
+var DW=680, DH=500, DCX=340, DCY=258, DRX=272, DRY=178;
+var LOOP_MS=9600;
+var demoEnemyColors=['#e74c3c','#3498db','#2ecc71','#f39c12','#9b59b6','#e67e22','#1abc9c','#fd79a8'];
+function demoEnemyPos(idx,tMs){
+  var ang=(idx/8)*Math.PI*2 - Math.PI/2 + tMs*0.00010;
+  return {x:DCX+Math.cos(ang)*DRX, y:DCY+Math.sin(ang)*DRY};
+}
+function easeOut(ratio){ return 1-(1-ratio)*(1-ratio); }
+function segVal(tMs,start,end,from,to){
+  if(tMs<=start) return from;
+  if(tMs>=end) return to;
+  return from+(to-from)*easeOut((tMs-start)/(end-start));
+}
+// ドールの位置（脚本どおりに動く）
+function demoDollPos(tMs){
+  var dx=0, dy=0;
+  // 1回目：右へよける→戻る
+  dx+=segVal(tMs,1700,2050,0,120)-segVal(tMs,2650,3150,0,120);
+  // 2回目：上へよける→戻る
+  dy+=segVal(tMs,4200,4550,0,-105)-segVal(tMs,5300,5800,0,-105);
+  // 3回目：当たる（動かない）
+  return {x:DCX+dx, y:DCY+dy};
+}
+function demoFallRatio(tMs){
+  if(tMs<7500) return 0;
+  if(tMs>8150) return 1;
+  return easeOut((tMs-7500)/650);
+}
+function demoCaption(tMs){
+  if(tMs<1700) return '敵が 構えたら…';
+  if(tMs<3300) return 'ドラッグで よける！';
+  if(tMs<4200) return '2人 同時も 来る…';
+  if(tMs<6000) return 'すきまを 抜ける！';
+  if(tMs<7500) return '当たると…';
+  return '一発アウト！';
+}
+function demoWindupIdx(tMs){
+  // 構えている敵の番号リスト
+  if(tMs>=900&&tMs<1700) return [0];
+  if(tMs>=3400&&tMs<4200) return [2,5];
+  if(tMs>=6100&&tMs<6900) return [4];
+  return [];
+}
+// 飛ぶ枕：{throwAt, fromIdx, targetPos, flightMs}
+function demoPillows(tMs){
+  var list=[];
+  var dollAt1700={x:DCX,y:DCY};
+  var dollAt4200={x:DCX,y:DCY};
+  var dollAt6900={x:DCX,y:DCY};
+  var defs=[
+    {throwAt:1700, idx:0, target:dollAt1700, flightMs:650},
+    {throwAt:4200, idx:2, target:dollAt4200, flightMs:650},
+    {throwAt:4200, idx:5, target:dollAt4200, flightMs:650},
+    {throwAt:6900, idx:4, target:dollAt6900, flightMs:600}
+  ];
+  defs.forEach(function(d){
+    if(tMs>=d.throwAt && tMs<=d.throwAt+d.flightMs){
+      var from=demoEnemyPos(d.idx,d.throwAt);
+      var r=(tMs-d.throwAt)/d.flightMs;
+      list.push({x:from.x+(d.target.x-from.x)*r, y:(from.y-14)+(d.target.y-(from.y-14))*r, spin:r*7});
+    }
+  });
+  return list;
+}
+function drawDemoPillow(x,y,ang,scale){
+  dctx.save(); dctx.translate(x,y); dctx.rotate(ang); dctx.scale(scale,scale);
+  dctx.fillStyle='#fff8ee'; dctx.strokeStyle='#d8c9a8'; dctx.lineWidth=2.4;
+  dctx.beginPath();
+  dctx.moveTo(-19,-12); dctx.quadraticCurveTo(0,-19,19,-12);
+  dctx.quadraticCurveTo(26,0,19,12); dctx.quadraticCurveTo(0,19,-19,12);
+  dctx.quadraticCurveTo(-26,0,-19,-12); dctx.closePath(); dctx.fill(); dctx.stroke();
+  dctx.restore();
+}
+function drawDemoDoll(x,y,fallRatio,swingVal){
+  var legSwingD=swingVal;
+  var footLX=x-7+Math.sin(legSwingD+fallRatio*0.7)*15, footLY=y+20+Math.cos(legSwingD+fallRatio*0.7)*15;
+  var footRX=x+7+Math.sin(-legSwingD-fallRatio*0.7)*15, footRY=y+20+Math.cos(-legSwingD-fallRatio*0.7)*15;
+  var handLX=x-13+Math.sin(-legSwingD+fallRatio*0.95)*16, handLY=y+2+Math.cos(-legSwingD+fallRatio*0.95)*15;
+  var handRX=x+13+Math.sin(legSwingD-fallRatio*0.95)*16, handRY=y+2+Math.cos(legSwingD-fallRatio*0.95)*15;
+  dctx.save();
+  dctx.translate(x,y+19); dctx.rotate(fallRatio*Math.PI/2*0.92); dctx.translate(-x,-(y+19));
+  // 脚
+  dctx.strokeStyle='#ffd9b3'; dctx.lineWidth=5;
+  dctx.beginPath(); dctx.moveTo(x-6,y+12); dctx.lineTo(footLX,footLY); dctx.stroke();
+  dctx.beginPath(); dctx.moveTo(x+6,y+12); dctx.lineTo(footRX,footRY); dctx.stroke();
+  dctx.fillStyle='#2266cc';
+  dctx.beginPath(); dctx.arc(footLX,footLY,4,0,Math.PI*2); dctx.fill();
+  dctx.beginPath(); dctx.arc(footRX,footRY,4,0,Math.PI*2); dctx.fill();
+  // 半ズボン
+  dctx.fillStyle='#2f4f9f';
+  dctx.beginPath(); dctx.moveTo(x-11,y+2); dctx.lineTo(x+11,y+2); dctx.lineTo(x+12,y+14); dctx.lineTo(x+1,y+14); dctx.lineTo(x,y+8); dctx.lineTo(x-1,y+14); dctx.lineTo(x-12,y+14); dctx.closePath(); dctx.fill();
+  // Tシャツ
+  dctx.fillStyle='#37b6e8';
+  dctx.beginPath(); dctx.moveTo(x-12,y-10); dctx.lineTo(x+12,y-10); dctx.lineTo(x+11,y+4); dctx.lineTo(x-11,y+4); dctx.closePath(); dctx.fill();
+  // 腕
+  dctx.strokeStyle='#ffd9b3'; dctx.lineWidth=5;
+  dctx.beginPath(); dctx.moveTo(x-11,y-6); dctx.lineTo(handLX,handLY); dctx.stroke();
+  dctx.beginPath(); dctx.moveTo(x+11,y-6); dctx.lineTo(handRX,handRY); dctx.stroke();
+  dctx.fillStyle='#37b6e8';
+  dctx.beginPath(); dctx.arc(x-11,y-6,4.6,0,Math.PI*2); dctx.fill();
+  dctx.beginPath(); dctx.arc(x+11,y-6,4.6,0,Math.PI*2); dctx.fill();
+  // 頭
+  dctx.save();
+  dctx.translate(x,y-5); dctx.rotate(swingVal*0.25); dctx.translate(-x,-(y-5));
+  dctx.fillStyle='#ffe3c2';
+  dctx.beginPath(); dctx.arc(x,y-16,13,0,Math.PI*2); dctx.fill();
+  dctx.fillStyle='#3a2a1a';
+  dctx.beginPath(); dctx.arc(x,y-19,13,Math.PI*1.02,Math.PI*1.98); dctx.fill();
+  dctx.beginPath(); dctx.moveTo(x-13,y-18); dctx.quadraticCurveTo(x,y-29,x+13,y-18); dctx.lineTo(x+13,y-15); dctx.lineTo(x-13,y-15); dctx.closePath(); dctx.fill();
+  dctx.fillStyle='#222';
+  if(fallRatio>0.4){
+    dctx.font='bold 11px sans-serif'; dctx.textAlign='center';
+    dctx.fillText('×',x-5,y-13); dctx.fillText('×',x+5,y-13);
+  }else{
+    dctx.beginPath(); dctx.arc(x-5,y-14,1.9,0,Math.PI*2); dctx.fill();
+    dctx.beginPath(); dctx.arc(x+5,y-14,1.9,0,Math.PI*2); dctx.fill();
+  }
+  dctx.restore();
+  dctx.restore();
+  dctx.fillStyle='rgba(0,0,0,.18)';
+  dctx.beginPath(); dctx.ellipse(x,y+25,19,6,0,0,Math.PI*2); dctx.fill();
+}
+function drawDemoFrame(nowMs){
+  var tMs=nowMs%LOOP_MS;
+  // 背景（畳）
+  dctx.fillStyle='#c9b458'; dctx.fillRect(0,0,DW,DH);
+  dctx.strokeStyle='rgba(120,100,40,.35)'; dctx.lineWidth=2;
+  dctx.beginPath(); dctx.moveTo(DW/3,0); dctx.lineTo(DW/3,DH); dctx.stroke();
+  dctx.beginPath(); dctx.moveTo(DW*2/3,0); dctx.lineTo(DW*2/3,DH); dctx.stroke();
+  dctx.beginPath(); dctx.moveTo(0,DH/2); dctx.lineTo(DW,DH/2); dctx.stroke();
+  var windups=demoWindupIdx(tMs);
+  // 敵
+  for(var i=0;i<8;i++){
+    var ep=demoEnemyPos(i,tMs);
+    var isWind=windups.indexOf(i)>=0;
+    var shX=isWind?(Math.random()-0.5)*4:0, shY=isWind?(Math.random()-0.5)*3:0;
+    dctx.fillStyle=demoEnemyColors[i];
+    dctx.beginPath(); dctx.arc(ep.x+shX,ep.y+shY,21,0,Math.PI*2); dctx.fill();
+    dctx.strokeStyle='rgba(0,0,0,.25)'; dctx.lineWidth=1.5; dctx.stroke();
+    dctx.font='19px sans-serif'; dctx.textAlign='center';
+    dctx.fillText(isWind?'😤':'🙂',ep.x+shX,ep.y+shY+6);
+    if(isWind){
+      drawDemoPillow(ep.x+shX,ep.y+shY-36,0.15,0.95);
+      dctx.fillStyle='#ff3b30'; dctx.font='bold 24px sans-serif';
+      dctx.fillText('！',ep.x+shX+20,ep.y+shY-30);
+    }
+  }
+  // 飛ぶ枕
+  demoPillows(tMs).forEach(function(pl){ drawDemoPillow(pl.x,pl.y,pl.spin,1.05); });
+  // 男の子
+  var dp=demoDollPos(tMs);
+  var dpPrev=demoDollPos(Math.max(tMs-70,0));
+  var fallR=demoFallRatio(tMs);
+  var demoSwing=Math.max(-0.8,Math.min(0.8,-(dp.x-dpPrev.x)*0.055))+Math.sin(tMs*0.006)*0.07;
+  drawDemoDoll(dp.x,dp.y,fallR,demoSwing);
+  // ヒット演出
+  if(tMs>=7500&&tMs<8300){
+    dctx.font='30px sans-serif'; dctx.textAlign='center';
+    dctx.fillText('💥',dp.x,dp.y-44);
+  }
+  // スレスレ表示
+  if((tMs>=2250&&tMs<2900)||(tMs>=4800&&tMs<5450)){
+    dctx.fillStyle='#b3541e'; dctx.font='bold 24px sans-serif'; dctx.textAlign='center';
+    dctx.fillText('スレスレ！',dp.x,dp.y-48);
+  }
+  // ループ末尾でフェード
+  if(tMs>9250){
+    dctx.fillStyle='rgba(201,180,88,'+((tMs-9250)/350)+')';
+    dctx.fillRect(0,0,DW,DH);
+  }
+  var cap=demoCaption(tMs);
+  if(demoCaptionEl.textContent!==cap) demoCaptionEl.textContent=cap;
+}
+var demoStartMs=0;
+function demoLoopFn(ts){
+  if(!demoStartMs) demoStartMs=ts;
+  if(demoOverlayEl&&!demoOverlayEl.classList.contains('hidden')){
+    try{ drawDemoFrame(ts-demoStartMs); }catch(demoErr){ /* デモが死んでもゲーム本体は止めない */ }
+  }
+  requestAnimationFrame(demoLoopFn);
+}
+requestAnimationFrame(demoLoopFn);
+})();
+</script>
+
+</body>
+</html>
