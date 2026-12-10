@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>スパイ v24</title>
+<title>スパイ v45</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { width:100%; height:100%; overflow:hidden; background:#171a21; font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif; }
@@ -14,15 +14,16 @@
   #hud .box { background:rgba(0,0,0,.45); border-radius:10px; padding:4px 10px; font-size:15px; font-weight:700; line-height:1.35; }
   #hud .ver { font-size:11px; opacity:.85; font-weight:400; }
   #warn { position:absolute; left:50%; top:12%; transform:translateX(-50%); color:#ff5252; font-size:22px; font-weight:900; text-shadow:0 2px 6px rgba(0,0,0,.7); pointer-events:none; z-index:5; display:none; letter-spacing:.05em; white-space:nowrap; }
-  #shootBtn { position:absolute; right:14px; bottom:calc(10px + max(24px, env(safe-area-inset-bottom, 0px))); width:96px; height:96px; border-radius:50%; border:4px solid #ffd54f; background:radial-gradient(circle at 35% 30%, #ef5350, #b71c1c); color:#fff; font-size:24px; font-weight:900; z-index:6; box-shadow:0 6px 16px rgba(0,0,0,.5); display:none; }
+  #shootBtn { position:absolute; right:14px; bottom:calc(10px + max(24px, env(safe-area-inset-bottom, 0px))); width:118px; height:118px; border-radius:50%; border:4px solid #ffd54f; background:radial-gradient(circle at 35% 30%, #ef5350, #b71c1c); color:#fff; font-size:29px; font-weight:900; z-index:6; box-shadow:0 6px 16px rgba(0,0,0,.5); display:none; }
   #shootBtn:active { transform:scale(.93); }
   #ctrlBar { position:absolute; left:10px; bottom:calc(10px + max(24px, env(safe-area-inset-bottom, 0px))); z-index:6; background:rgba(0,0,0,.5); color:#fff; border-radius:12px; padding:8px 12px; font-size:12.5px; font-weight:700; display:none; flex-direction:column; align-items:flex-start; gap:6px; }
   #ctrlBar .row { display:flex; align-items:center; gap:8px; }
   #ctrlBar input[type=range] { width:120px; }
   .subBtn { display:block; width:100%; padding:12px; margin-top:8px; font-size:16px; font-weight:900; color:#37474f; background:#eceff1; border:2px solid #90a4ae; border-radius:12px; }
   .subBtn:active { transform:scale(.98); }
+  #corrToggleBtn { position:absolute; right:12px; top:calc(112px + env(safe-area-inset-top, 0px)); z-index:6; background:rgba(0,0,0,.55); color:#ffd54f; border:2px solid #ffd54f; border-radius:10px; padding:8px 14px; font-size:14px; font-weight:900; display:none; }
   #exitBtn { position:absolute; right:12px; top:calc(64px + env(safe-area-inset-top, 0px)); z-index:6; background:rgba(0,0,0,.55); color:#fff; border:2px solid #fff; border-radius:10px; padding:8px 14px; font-size:14px; font-weight:900; display:none; }
-  #shootBtn small { display:block; font-size:11px; font-weight:700; }
+  #shootBtn small { display:block; font-size:13px; font-weight:700; }
   /* overlay card */
   .overlay { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.55); z-index:10; padding:12px; }
   .card { background:#fdfdf8; border-radius:18px; width:100%; max-width:400px; max-height:92dvh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,.5); }
@@ -56,18 +57,19 @@
 <div id="stage">
   <canvas id="cv"></canvas>
   <div id="hud">
-    <div class="box"><span id="scoreLabel">倒した裏切り者</span> <span id="scoreVal">0</span>人<br>同時発生 最大<span id="capVal">1</span>人<br><span id="modeVal"></span><br><span class="ver">スパイ v24</span></div>
+    <div class="box"><span id="scoreLabel">倒した裏切り者</span> <span id="scoreVal">0</span>人<br>同時発生 最大<span id="capVal">1</span>人<br><span id="modeVal"></span><br><span id="corrVal" style="color:#ffd54f;"></span><br><span id="slowVal" style="color:#4dd0e1;"></span><br><span class="ver">スパイ v45</span></div>
     <div class="box" id="heartBox">❤️❤️❤️</div>
   </div>
   <div id="warn">⚠ 裏切り者がいる！</div>
   <button id="shootBtn">撃つ<small>SHOOT</small></button>
   <button id="exitBtn">✕ やめる</button>
+  <button id="corrToggleBtn">🎯 補正 ON</button>
 
   <div class="overlay" id="titleOverlay">
     <div class="card">
       <div class="cardBody">
         <h1>🕵️ スパイ</h1>
-        <div class="sub">スパイ v24 ／ 核だけモック</div>
+        <div class="sub">スパイ v45 ／ 核だけモック</div>
         <canvas id="demoCv" width="320" height="230"></canvas>
         <div id="demoCap">仲間たちに囲まれている…</div>
         <div id="errBox" style="display:none;color:#c62828;font-size:13px;margin-top:8px;"></div>
@@ -111,7 +113,8 @@
         </div>
       </div>
       <div class="cardFoot">
-        <button class="bigBtn" id="practiceBtn" style="background:#00897b;">🎯 練習（人形で弾撃ち・オートつき）</button>
+        <button class="bigBtn" id="practiceAutoBtn" style="background:#00897b;">🎯 練習（オート）</button>
+        <button class="bigBtn" id="practiceGuideBtn" style="background:#fb8c00;">🎯 練習（マニュアル）</button>
         <button class="subBtn" id="adminBackBtn">← タイトルに戻る</button>
       </div>
     </div>
@@ -227,9 +230,14 @@ function setMaxSim(v){
   var s = document.getElementById('simSlider'); if(s) s.value = MAX_SIM;
   var c = document.getElementById('simVal'); if(c) c.textContent = MAX_SIM;
 }
+var CORR_T = 10; // 弾道補正の持続時間 (秒、解釈値)
+var SLOW_T = 8; // スロウの持続時間 (秒、解釈値)
+var SLOW_F = 0.45; // スロウ中の敵弾の速度倍率 (解釈値)
 var CHARGE_ANG = 0.35; // この角度 (約20°) 以内に入るとタメがたまり始める
-var autoFire = true; // このゲームがオート (イージー) かマニュアル (ハード) か。タイトルの開始ボタンで決まる
-var lastMode = 'auto'; // 最後に選んだモード (リトライ用)。練習はオートつき
+var autoFire = true;
+var practiceCorr = true; // 練習で弾道補正を常時ON (練習画面のスイッチで切替)
+var lastMode = 'auto'; // 最後に選んだ本番モード (リトライ用)
+var curMode = 'auto'; // 今のモード ('auto' / 'guide' / 'manual')。'guide' はマニュアル練習: 狙いを定めて自分で撃つ (ゲージとREADY表示のみ、オート発砲なし)
 var slots = []; // {ang, x, y, enter:0..1}
 var game = null;
 
@@ -267,6 +275,7 @@ function newGame(practice){
     score:0, hearts:3, inv:0, autoCd:0, lockT:0, muzzle:null, emuzzles:[], fxs:[],
     spawnT:2.0, // 次の裏切り者が出るまでの時間 (最初は2秒間隔)
     bullets:[], ebullets:[], flyers:[], popups:[],
+    items:[], itemT:8, corrT:0, slowT:0, // アイテム (お試し): 出現タイマーと弾道補正/スロウの残り時間
     hitStop:0, shake:0, time:0, overReason:''
   };
   scoreEl.textContent='0';
@@ -274,8 +283,16 @@ function newGame(practice){
   heartEl.textContent = practice ? '🎯 練習中' : '❤️❤️❤️';
   warnEl.style.display='none';
   document.getElementById('exitBtn').style.display = practice ? 'block' : 'none';
+  var ctBtn = document.getElementById('corrToggleBtn');
+  ctBtn.style.display = practice ? 'block' : 'none';
+  ctBtn.textContent = practiceCorr ? '🎯 補正 ON' : '🎯 補正 OFF';
+  ctBtn.style.color = practiceCorr ? '#ffd54f' : '#90a4ae';
+  ctBtn.style.borderColor = practiceCorr ? '#ffd54f' : '#90a4ae';
   var capEl = document.getElementById('capVal'); if(capEl) capEl.textContent = '1';
-  var modeEl = document.getElementById('modeVal'); if(modeEl) modeEl.textContent = practice ? '🎯 練習' : (autoFire ? '▶ オート（イージー）' : '▶ マニュアル（ハード）');
+  if(practice && practiceCorr) game.corrT = CORR_T; // 練習では減らない常時ON
+  var slowEl0 = document.getElementById('slowVal'); if(slowEl0) slowEl0.textContent='';
+  var corrEl0 = document.getElementById('corrVal'); if(corrEl0) corrEl0.textContent = (practice && practiceCorr) ? '🎯 弾道補正（練習・常時ON）' : '';
+  var modeEl = document.getElementById('modeVal'); if(modeEl) modeEl.textContent = practice ? (curMode === 'guide' ? '🎯 練習（マニュアル）' : '🎯 練習（オート）') : (autoFire ? '▶ オート（イージー）' : '▶ マニュアル（ハード）');
 }
 
 function practiceHit(si, b){
@@ -343,7 +360,9 @@ function shoot(fromAuto){
   var a = game.scope;
   game.muzzle = { x:game.px + Math.cos(a)*26, y:game.py + Math.sin(a)*26, ang:a, t:0 }; // 発砲エフェクト (マズルフラッシュ)
   // auto=true の弾は仲間をすり抜ける (オート専用)。手動の弾は今まで通り仲間に当たる
-  game.bullets.push({ x:game.px, y:game.py, vx:Math.cos(a)*265, vy:Math.sin(a)*265, life:1.6, auto:!!fromAuto }); // 敵の弾と同じ速度
+  var corr = (game.corrT > 0 && game.aimDiff !== undefined && game.aimSlot >= 0 && game.aimDiff < CHARGE_ANG); // 補正中は少しでも黄色 (約20°以内) なら誘導。オート/マニュアル共通
+  game.bullets.push({ x:game.px, y:game.py, vx:Math.cos(a)*265, vy:Math.sin(a)*265, life:1.6, auto:!!fromAuto, corr:corr, homing:(corr ? game.aimSlot : -1), homingDist0:(corr && slots[game.aimSlot] ? Math.hypot(slots[game.aimSlot].x-game.px, slots[game.aimSlot].y-game.py) : 0), ox:game.px, oy:game.py, trail:[] }); // 敵の弾と同じ速度。補正弾は標的へ弧を描いて誘導
+  if(!fromAuto) game.lockT = 0; // 自分で撃ったらタメはリセット (READYのまま残らない)
 }
 
 function startHit(b, si){
@@ -455,14 +474,23 @@ function update(dt){
   ap.x = game.px + adx/ad*CTRL_DIST; ap.y = game.py + ady/ad*CTRL_DIST;
   game.scope = Math.atan2(ap.y - game.py, ap.x - game.px);
   // 焦点表示用: 一番合っている裏切り者で判定 (複数同時に対応)
-  var focus = 0;
+  // LOCK (黄色) は実際に当たる角度に入った時だけ。外れているのにLOCKにはならない
+  var focus = 0, locked = false, nearDiff = 1e9, nearDist = 1;
   for(var fi2=0; fi2<slots.length; fi2++){
     var fs = slots[fi2];
     if(fs.st!=='flash' && fs.st!=='black') continue;
     var fdiff = Math.abs(angDiff(Math.atan2(fs.y - game.py, fs.x - game.px), game.scope));
     focus = Math.max(focus, clamp(1 - fdiff/0.9, 0, 1));
+    var fdist = Math.hypot(fs.x-game.px, fs.y-game.py)||1;
+    if(fdiff < Math.asin(Math.min(1, 25/fdist))) locked = true;
+    if(fdiff < nearDiff){ nearDiff = fdiff; nearDist = fdist; game.aimSlot = fi2; }
   }
   game.focus = focus;
+  game.locked = locked;
+  if(!game.practice){
+    game.aimDiff = nearDiff;
+    game.aimTol = Math.asin(Math.min(1, 25/nearDist));
+  }
 
   // オート射撃 (2段構え): 一番照準に近い裏切り者を狙う (複数同時に対応)
   //  1) 照準が裏切り者の近く (CHARGE_ANG以内) にある間、タメがたまる
@@ -477,31 +505,43 @@ function update(dt){
       var ad2 = Math.abs(angDiff(Math.atan2(as2.y-game.py, as2.x-game.px), game.scope));
       if(ad2<abDiff){ abDiff=ad2; abest=ai2; abDist=Math.hypot(as2.x-game.px, as2.y-game.py)||1; }
     }
+    game.aimDiff = (abest>=0 ? abDiff : 1e9);
+    game.aimTol = Math.asin(Math.min(1, 25/abDist));
     if(abest>=0 && abDiff < CHARGE_ANG){
       game.lockT = Math.min(1, game.lockT + dt/LOCK_NEED);
-      var aTol = Math.asin(Math.min(1, 25/abDist));
-      if(game.lockT >= 0.99 && abDiff < aTol && game.autoCd<=0){ shoot(true); game.autoCd = 0.6; game.lockT = 0; }
+      if(game.lockT >= 0.99 && (abDiff < game.aimTol || (game.corrT > 0 && abDiff < CHARGE_ANG)) && game.autoCd<=0){ shoot(true); game.autoCd = 0.6; game.lockT = 0; }
     } else {
       game.lockT = Math.max(0, game.lockT - dt/0.9); // 離れてもすぐには消えない
     }
   } else if(!game.practice) {
-    game.lockT = Math.max(0, game.lockT - dt/0.9);
+    // マニュアル本番: ゲージは練習 (マニュアル) と同じ目盛り。当たる角度で満タン、外れるほど即下がる
+    if(game.aimDiff < game.aimTol) game.lockT = 1;
+    else game.lockT = Math.max(0, Math.min(0.95, 1 - game.aimDiff/CHARGE_ANG));
   }
 
-  // 練習のオート: 一番照準に近い人形を相手に、同じ2段構えで撃つ
-  if(game.practice && autoFire){
+  // 練習のゲージ: 一番照準に近い人形を相手にする
+  //  オート練習: 2段構えのタメ (近くにある間たまり、合った瞬間に撃つ)
+  //  マニュアル練習: ゲージは「今どれだけ合っているか」の目盛り。実際に当たる角度に入った時だけ満タン+READY、外れたら即下がる
+  if(game.practice && (autoFire || curMode === 'guide')){
     var best=-1, bestDiff=1e9, bestDist=1;
     for(var qi=0; qi<slots.length; qi++){
       var qs=slots[qi]; if(qs.enter<1) continue;
       var qd=Math.abs(angDiff(Math.atan2(qs.y-game.py, qs.x-game.px), game.scope));
       if(qd<bestDiff){ bestDiff=qd; best=qi; bestDist=Math.hypot(qs.x-game.px, qs.y-game.py)||1; }
     }
-    if(best>=0 && bestDiff < CHARGE_ANG){
+    var pTol = Math.asin(Math.min(1, 25/bestDist)); // 実際に当たる角度
+    game.aimDiff = (best>=0 ? bestDiff : 1e9);
+    game.aimTol = pTol;
+    game.aimSlot = best;
+    if(curMode === 'guide'){
+      if(best>=0 && bestDiff < pTol) game.lockT = 1;
+      else if(best>=0) game.lockT = Math.max(0, Math.min(0.95, 1 - bestDiff/CHARGE_ANG));
+      else game.lockT = 0;
+    } else if(best>=0 && bestDiff < CHARGE_ANG){
       game.lockT = Math.min(1, game.lockT + dt/LOCK_NEED);
-      var pTol = Math.asin(Math.min(1, 25/bestDist));
-      if(game.lockT>=0.99 && bestDiff < pTol && game.autoCd<=0){ shoot(true); game.autoCd=0.6; game.lockT=0; }
+      if(game.lockT>=0.99 && (bestDiff < pTol || (game.corrT > 0 && bestDiff < CHARGE_ANG)) && game.autoCd<=0){ shoot(true); game.autoCd=0.6; game.lockT=0; }
     } else {
-      game.lockT = Math.max(0, game.lockT - dt/0.9);
+      game.lockT = Math.max(0, game.lockT - dt/0.9); // オート練習は余韻でゆっくり消える
     }
   }
 
@@ -533,7 +573,7 @@ function update(dt){
         // その瞬間のプレイヤー位置へ発砲
         var dx2 = game.px - t2.x, dy2 = game.py - t2.y, d2 = Math.hypot(dx2,dy2)||1;
         game.emuzzles.push({ x:t2.x + dx2/d2*26, y:t2.y + dy2/d2*26, ang:Math.atan2(dy2,dx2), t:0 });
-        game.ebullets.push({ x:t2.x, y:t2.y, vx:dx2/d2*265, vy:dy2/d2*265, life:3 });
+        game.ebullets.push({ x:t2.x, y:t2.y, vx:dx2/d2*265, vy:dy2/d2*265, life:3, trail:[] });
         sndEnemy();
         t2.aimT = t2.interval; t2.aimMax = t2.interval; // この敵の間隔でまた狙い直す
       }
@@ -544,16 +584,77 @@ function update(dt){
     }
   }
 
+  // アイテム (お試し、本番のみ): 救急箱=ライフ1回復 / 弾道補正=一定時間、黄色で撃つと100%命中
+  if(!game.practice){
+    if(game.corrT > 0){
+      game.corrT = Math.max(0, game.corrT - dt);
+      var corrEl = document.getElementById('corrVal');
+      if(corrEl) corrEl.textContent = game.corrT > 0 ? ('🎯 弾道補正 残り' + Math.ceil(game.corrT) + '秒') : '';
+    }
+    if(game.slowT > 0){
+      game.slowT = Math.max(0, game.slowT - dt);
+      var slowEl = document.getElementById('slowVal');
+      if(slowEl) slowEl.textContent = game.slowT > 0 ? ('🐌 スロウ 残り' + Math.ceil(game.slowT) + '秒') : '';
+    }
+    game.itemT -= dt;
+    if(game.itemT <= 0){
+      game.itemT = 12;
+      if(game.items.length === 0){
+        var pool = ['corr','slow']; if(game.hearts < 3) pool.push('med');
+        var itype = pool[Math.floor(Math.random()*pool.length)];
+        var ia = Math.random()*TAU, ir = Math.random()*(CR-90);
+        game.items.push({ x:CX+Math.cos(ia)*ir, y:CY+Math.sin(ia)*ir, type:itype, t:8 });
+      }
+    }
+    for(var ii=game.items.length-1; ii>=0; ii--){
+      var it = game.items[ii];
+      it.t -= dt;
+      if(it.t <= 0){ game.items.splice(ii,1); continue; }
+      if(Math.hypot(it.x-game.px, it.y-game.py) < 36){
+        game.items.splice(ii,1);
+        if(it.type === 'med'){
+          game.hearts = Math.min(3, game.hearts+1);
+          heartEl.textContent = '❤️'.repeat(game.hearts);
+          game.popups.push({x:game.px, y:game.py-36, text:'ライフ+1', t:0, col:'#69f0ae'});
+        } else if(it.type === 'corr') {
+          game.corrT = CORR_T;
+          game.popups.push({x:game.px, y:game.py-36, text:'弾道補正！', t:0, col:'#ffd54f'});
+        } else {
+          game.slowT = SLOW_T;
+          game.popups.push({x:game.px, y:game.py-36, text:'スロウ！', t:0, col:'#4dd0e1'});
+        }
+        beep(880,0.12,'square',0.08); vibrate(20);
+      }
+    }
+  }
+
   // 自分の弾
   for(var bi=game.bullets.length-1; bi>=0; bi--){
     var b = game.bullets[bi];
+    if(b.homing >= 0){
+      var hs = slots[b.homing];
+      if(hs && hs.enter >= 1 && (game.practice || hs.st==='flash' || hs.st==='black')){
+        var cur = Math.atan2(b.vy, b.vx);
+        var want = Math.atan2(hs.y - b.y, hs.x - b.x);
+        // 最初の2/3はスコープの向きにまっすぐ、残り1/3から曲がって命中する
+        var distH = Math.hypot(hs.x - b.x, hs.y - b.y);
+        var diffH = angDiff(want, cur);
+        var turn = 0;
+        if(Math.hypot(b.x-b.ox, b.y-b.oy) > b.homingDist0*2/3){
+          turn = diffH * Math.min(1, dt / Math.max(0.05, (distH/265)*0.35));
+        }
+        var na = cur + turn;
+        b.vx = Math.cos(na)*265; b.vy = Math.sin(na)*265;
+      }
+    }
+    b.trail.push({x:b.x, y:b.y}); if(b.trail.length > 12) b.trail.shift();
     b.x += b.vx*dt; b.y += b.vy*dt; b.life -= dt;
     var hit = false;
     for(var si=0; si<slots.length; si++){
       var sl = slots[si];
       if(sl.enter < 1) continue; // 補充で入ってくる途中は当たり判定なし (画面外で誤射扱いにしない)
       if(Math.hypot(b.x-sl.x, b.y-sl.y) < 25){
-        if(b.auto && !game.practice && sl.st==='ally') continue; // オート弾は仲間をすり抜ける (練習の人形は対象なので当たる)
+        if((b.auto || b.corr) && !game.practice && sl.st==='ally') continue; // オート弾と補正弾は仲間をすり抜ける (練習の人形は対象なので当たる)
         if(!game.practice && sl.st==='hit'){ hit = true; break; } // エフェクト中の裏切り者に当たったら弾はそこで止まる (通り抜けて反対側の仲間を誤射しない)
         hit = true;
         if(game.practice){
@@ -573,7 +674,9 @@ function update(dt){
   // 裏切り者の弾
   for(var ei=game.ebullets.length-1; ei>=0; ei--){
     var eb = game.ebullets[ei];
-    eb.x += eb.vx*dt; eb.y += eb.vy*dt; eb.life -= dt;
+    eb.trail.push({x:eb.x, y:eb.y}); if(eb.trail.length > 12) eb.trail.shift();
+    var eDt = dt * (game.slowT > 0 ? SLOW_F : 1); // スロウ中は敵の弾が遅くなる
+    eb.x += eb.vx*eDt; eb.y += eb.vy*eDt; eb.life -= dt;
     var gone = eb.life<=0 || Math.hypot(eb.x-CX, eb.y-CY) > CR+30;
     if(!gone && game.inv<=0 && Math.hypot(eb.x-game.px, eb.y-game.py) < 22){
       game.ebullets.splice(ei,1);
@@ -638,6 +741,56 @@ function drawMuzzle(m){
   ctx.restore();
 }
 
+// スコープ (最前面に描く): 照準ライン + 焦点リング + 青い丸 + ゲージ
+// 基本は練習モードと同じ挙動。敵 (裏切り者) に合った時だけ、さらに LOCK の文字が出る
+function drawScope(){
+// スコープ: プレイヤーから伸びる回転ライン + 焦点リング
+// スコープの位置は円周上 (プレイヤーがどこにいても、照準方向の先が円とぶつかる点)
+var rdx = Math.cos(game.scope), rdy = Math.sin(game.scope);
+var ocx = game.px-CX, ocy = game.py-CY;
+var bq = ocx*rdx + ocy*rdy;
+var cq = ocx*ocx + ocy*ocy - CR*CR;
+var tt2 = -bq + Math.sqrt(Math.max(0, bq*bq - cq));
+var sx = game.px + rdx*tt2;
+var sy = game.py + rdy*tt2;
+game.scopePt = { x:sx, y:sy };
+var foc = game.focus||0;
+ctx.strokeStyle = game.locked ? 'rgba(255,213,79,.95)' : 'rgba(255,255,255,.45)';
+ctx.lineWidth = game.locked ? 3 : 2;
+ctx.beginPath(); ctx.moveTo(game.px, game.py); ctx.lineTo(sx, sy); ctx.stroke();
+var fr = 26 - 12*foc; // 焦点が合うほどリングが締まる
+if(game.corrT > 0) fr += 14; // 弾道補正中はスコープを少し大きく (当たる範囲が広がった分を見せる)
+ctx.strokeStyle = (game.locked || game.corrT > 0) ? '#ffd54f' : 'rgba(255,255,255,.7)';
+ctx.lineWidth = 2.5;
+ctx.beginPath(); ctx.arc(sx, sy, fr, 0, TAU); ctx.stroke();
+ctx.beginPath();
+ctx.moveTo(sx-fr-7, sy); ctx.lineTo(sx-fr+3, sy); ctx.moveTo(sx+fr-3, sy); ctx.lineTo(sx+fr+7, sy);
+ctx.moveTo(sx, sy-fr-7); ctx.lineTo(sx, sy-fr+3); ctx.moveTo(sx, sy+fr-3); ctx.lineTo(sx, sy+fr+7);
+ctx.stroke();
+if(game.locked){
+  ctx.fillStyle = '#ffd54f'; ctx.font = '900 13px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('LOCK!', sx, sy - fr - 12);
+}
+// 制御点 (チャンバラと同じ青い丸): 物理が持っている照準点そのもの
+ctx.fillStyle = '#42a5f5'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+ctx.beginPath(); ctx.arc(game.aim.x, game.aim.y, 6, 0, TAU); ctx.fill(); ctx.stroke();
+// ゲージ表示 (金色の弧): 外れているのに満タン/READYにはならない
+//  表示量は「今どれだけ合っているか」で頭打ち。READYは実際に当たる角度に入り、かつタメが満ちている時だけ
+var adiff = (game.aimDiff===undefined ? 1e9 : game.aimDiff);
+  var prox = clamp(1 - adiff/CHARGE_ANG, 0, 1);
+var dispT = autoFire ? Math.min(game.lockT, prox) : game.lockT;
+game.dispT = dispT;
+game.readyShown = (game.lockT >= 0.99 && adiff < (game.aimTol||0));
+if(dispT > 0.01){
+  ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.arc(sx, sy, fr + 8, -Math.PI/2, -Math.PI/2 + dispT*TAU); ctx.stroke();
+  if(game.readyShown){
+    ctx.fillStyle = '#ffd54f'; ctx.font = '900 12px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('READY', sx, sy + fr + 24);
+  }
+}
+}
+
 function draw(){
   ctx.setTransform(DPR,0,0,DPR,0,0);
   ctx.clearRect(0,0,W,H);
@@ -686,45 +839,6 @@ function draw(){
       ctx.beginPath(); ctx.moveTo(ns.x, ns.y); ctx.lineTo(game.px, game.py); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = '#ff5252';
       ctx.beginPath(); ctx.arc(game.px, game.py, 6+3*Math.sin(game.time*16), 0, TAU); ctx.fill();
-    }
-
-    // スコープ: プレイヤーから伸びる回転ライン + 焦点リング
-    // スコープの位置は円周上 (プレイヤーがどこにいても、照準方向の先が円とぶつかる点)
-    var rdx = Math.cos(game.scope), rdy = Math.sin(game.scope);
-    var ocx = game.px-CX, ocy = game.py-CY;
-    var bq = ocx*rdx + ocy*rdy;
-    var cq = ocx*ocx + ocy*ocy - CR*CR;
-    var tt2 = -bq + Math.sqrt(Math.max(0, bq*bq - cq));
-    var sx = game.px + rdx*tt2;
-    var sy = game.py + rdy*tt2;
-    game.scopePt = { x:sx, y:sy };
-    var foc = game.focus||0;
-    ctx.strokeStyle = foc>0.75 ? 'rgba(255,213,79,.95)' : 'rgba(255,255,255,.45)';
-    ctx.lineWidth = foc>0.75 ? 3 : 2;
-    ctx.beginPath(); ctx.moveTo(game.px, game.py); ctx.lineTo(sx, sy); ctx.stroke();
-    var fr = 26 - 12*foc; // 焦点が合うほどリングが締まる
-    ctx.strokeStyle = foc>0.75 ? '#ffd54f' : 'rgba(255,255,255,.7)';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(sx, sy, fr, 0, TAU); ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(sx-fr-7, sy); ctx.lineTo(sx-fr+3, sy); ctx.moveTo(sx+fr-3, sy); ctx.lineTo(sx+fr+7, sy);
-    ctx.moveTo(sx, sy-fr-7); ctx.lineTo(sx, sy-fr+3); ctx.moveTo(sx, sy+fr-3); ctx.lineTo(sx, sy+fr+7);
-    ctx.stroke();
-    if(foc>0.75){
-      ctx.fillStyle = '#ffd54f'; ctx.font = '900 13px sans-serif'; ctx.textAlign='center';
-      ctx.fillText('LOCK!', sx, sy - fr - 12);
-    }
-    // 制御点 (チャンバラと同じ青い丸): 物理が持っている照準点そのもの
-    ctx.fillStyle = '#42a5f5'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(game.aim.x, game.aim.y, 6, 0, TAU); ctx.fill(); ctx.stroke();
-    // オートのタメ表示: 照準の周りの金色の弧が満ちたら、次に合った瞬間に撃つ
-    if(autoFire && game.lockT > 0){
-      ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 3.5;
-      ctx.beginPath(); ctx.arc(sx, sy, fr + 8, -Math.PI/2, -Math.PI/2 + game.lockT*TAU); ctx.stroke();
-      if(game.lockT >= 0.99){
-        ctx.fillStyle = '#ffd54f'; ctx.font = '900 12px sans-serif'; ctx.textAlign='center';
-        ctx.fillText('READY', sx, sy + fr + 24);
-      }
     }
 
     // 仲間たち
@@ -828,12 +942,61 @@ function draw(){
     ctx.restore();
     ctx.fillStyle = '#fff'; ctx.font = '900 11px sans-serif'; ctx.textAlign='center';
     ctx.fillText('YOU', game.px, game.py + 40);
+    // スロウの残り時間ゲージ (プレイヤーの周りの水色の輪、補正ゲージの外側)
+    if(game.slowT > 0){
+      ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(game.px, game.py, 42, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = '#4dd0e1';
+      ctx.beginPath(); ctx.arc(game.px, game.py, 42, -Math.PI/2, -Math.PI/2 + (game.slowT/SLOW_T)*TAU); ctx.stroke();
+    }
+    // 弾道補正の残り時間ゲージ (プレイヤーの周りの金色の輪)
+    if(game.corrT > 0){
+      ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(game.px, game.py, 34, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = '#ffd54f';
+      ctx.beginPath(); ctx.arc(game.px, game.py, 34, -Math.PI/2, -Math.PI/2 + (game.corrT/CORR_T)*TAU); ctx.stroke();
+    }
 
+    // 弾の軌跡 (トレーサー): 全ての弾に尾を引く筋を付ける
+    ctx.lineCap = 'round';
+    for(var tb=0; tb<game.bullets.length; tb++){
+      var bb = game.bullets[tb];
+      for(var ti=1; ti<bb.trail.length; ti++){
+        var ta2 = ti/bb.trail.length;
+        ctx.strokeStyle = 'rgba(255,245,157,' + (ta2*0.55).toFixed(3) + ')';
+        ctx.lineWidth = 1 + ta2*3.5;
+        ctx.beginPath(); ctx.moveTo(bb.trail[ti-1].x, bb.trail[ti-1].y); ctx.lineTo(bb.trail[ti].x, bb.trail[ti].y); ctx.stroke();
+      }
+    }
+    for(var te=0; te<game.ebullets.length; te++){
+      var ee = game.ebullets[te];
+      for(var tj=1; tj<ee.trail.length; tj++){
+        var ta3 = tj/ee.trail.length;
+        ctx.strokeStyle = 'rgba(255,82,82,' + (ta3*0.55).toFixed(3) + ')';
+        ctx.lineWidth = 1 + ta3*3.5;
+        ctx.beginPath(); ctx.moveTo(ee.trail[tj-1].x, ee.trail[tj-1].y); ctx.lineTo(ee.trail[tj].x, ee.trail[tj].y); ctx.stroke();
+      }
+    }
+    ctx.lineCap = 'butt';
     // 弾
     ctx.fillStyle = '#fff59d';
     for(var bi2=0; bi2<game.bullets.length; bi2++){ ctx.beginPath(); ctx.arc(game.bullets[bi2].x, game.bullets[bi2].y, 5, 0, TAU); ctx.fill(); }
     ctx.fillStyle = '#ff5252';
     for(var ei2=0; ei2<game.ebullets.length; ei2++){ ctx.beginPath(); ctx.arc(game.ebullets[ei2].x, game.ebullets[ei2].y, 6, 0, TAU); ctx.fill(); }
+
+    // アイテム
+    for(var ii2=0; ii2<game.items.length; ii2++){
+      var it2 = game.items[ii2];
+      if(it2.t < 2 && Math.floor(game.time*6)%2===0) continue; // 消える直前は点滅
+      var bob = Math.sin(game.time*4 + ii2)*3;
+      ctx.fillStyle = 'rgba(255,255,255,.92)';
+      ctx.beginPath(); ctx.arc(it2.x, it2.y+bob, 19, 0, TAU); ctx.fill();
+      ctx.strokeStyle = it2.type==='med' ? '#e53935' : (it2.type==='corr' ? '#fb8c00' : '#00acc1'); ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(it2.x, it2.y+bob, 19, 0, TAU); ctx.stroke();
+      ctx.font = '22px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(it2.type==='med' ? '🧰' : (it2.type==='corr' ? '🎯' : '🐌'), it2.x, it2.y+bob+1);
+      ctx.textBaseline='alphabetic';
+    }
 
     // ポップアップ
     for(var pi2=0; pi2<game.popups.length; pi2++){
@@ -843,6 +1006,9 @@ function draw(){
       ctx.fillText(pp.text, pp.x, pp.y);
       ctx.globalAlpha = 1;
     }
+
+    // スコープは最前面
+    drawScope();
 
     // 一時停止の表示 (指を離している間)
     if(game.paused && !game.over){
@@ -945,13 +1111,14 @@ function demoLoop(ts){
 /* ---------- 開始/リトライ (初期化はボタンのイベント登録の後で try/catch) ---------- */
 var adminOverlay = document.getElementById('adminOverlay');
 function beginGame(practice, mode){
-  // mode: 'auto' (イージー) / 'manual' (ハード)。練習はオートつき
-  lastMode = mode;
+  // mode: 'auto' (イージー) / 'manual' (ハード) / 'guide' (マニュアル練習: ゲージとREADY表示だけ残し、撃つのは自分)
+  if(!practice) lastMode = mode;
+  curMode = mode;
   autoFire = (mode === 'auto');
   titleOverlay.style.display='none';
   adminOverlay.style.display='none';
   resultOverlay.style.display='none';
-  shootBtn.style.display = (mode === 'manual') ? 'block' : 'none'; // 撃つボタンはマニュアルの時だけ (オート・練習は無し)
+  shootBtn.style.display = (mode === 'manual' || mode === 'guide') ? 'block' : 'none'; // 撃つボタンはマニュアル本番とマニュアル練習の時だけ
   try{
     resize(); newGame(practice);
     beep(660,0.08,'square',0.08);
@@ -963,13 +1130,26 @@ function beginGame(practice, mode){
 }
 document.getElementById('startAutoBtn').addEventListener('click', function(){ beginGame(false, 'auto'); });
 document.getElementById('startManualBtn').addEventListener('click', function(){ beginGame(false, 'manual'); });
-document.getElementById('practiceBtn').addEventListener('click', function(){ beginGame(true, 'auto'); });
+document.getElementById('practiceAutoBtn').addEventListener('click', function(){ beginGame(true, 'auto'); });
+document.getElementById('practiceGuideBtn').addEventListener('click', function(){ beginGame(true, 'guide'); });
 document.getElementById('adminBtn').addEventListener('click', function(){ adminOverlay.style.display='flex'; });
 document.getElementById('adminBackBtn').addEventListener('click', function(){ adminOverlay.style.display='none'; });
+document.getElementById('corrToggleBtn').addEventListener('click', function(){
+  practiceCorr = !practiceCorr;
+  this.textContent = practiceCorr ? '🎯 補正 ON' : '🎯 補正 OFF';
+  this.style.color = practiceCorr ? '#ffd54f' : '#90a4ae';
+  this.style.borderColor = practiceCorr ? '#ffd54f' : '#90a4ae';
+  if(game && game.practice){
+    game.corrT = practiceCorr ? CORR_T : 0;
+    var ce = document.getElementById('corrVal');
+    if(ce) ce.textContent = practiceCorr ? '🎯 弾道補正（練習・常時ON）' : '';
+  }
+});
 document.getElementById('exitBtn').addEventListener('click', function(){
   if(game) game.running = false;
   shootBtn.style.display='none';
   document.getElementById('exitBtn').style.display='none';
+  document.getElementById('corrToggleBtn').style.display='none';
   resultOverlay.style.display='none';
   titleOverlay.style.display='flex';
 });
@@ -998,7 +1178,7 @@ document.addEventListener('touchmove', function(e){
 
 try{
   resize(); makeSlots();
-  game = { running:false, over:false, practice:false, paused:false, px:CX, py:CY, scope:0, focus:0, aim:{x:CX+30,y:CY,ox:CX+30,oy:CY}, score:0, hearts:3, inv:0, autoCd:0, lockT:0, muzzle:null, emuzzles:[], fxs:[], spawnT:1, bullets:[], ebullets:[], flyers:[], popups:[], hitStop:0, shake:0, time:0 };
+  game = { running:false, over:false, practice:false, paused:false, px:CX, py:CY, scope:0, focus:0, aim:{x:CX+30,y:CY,ox:CX+30,oy:CY}, score:0, hearts:3, inv:0, autoCd:0, lockT:0, muzzle:null, emuzzles:[], fxs:[], spawnT:1, bullets:[], ebullets:[], flyers:[], popups:[], items:[], itemT:8, corrT:0, slowT:0, hitStop:0, shake:0, time:0 };
   requestAnimationFrame(loop);
   requestAnimationFrame(demoLoop);
 }catch(e){
