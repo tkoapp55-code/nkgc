@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>スパイ v23</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#171a21; font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif; }
+  #bg { position:fixed; inset:0; background:#171a21; }
+  #stage { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:#232733; overflow:hidden; touch-action:none; }
+  canvas#cv { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+  #hud { position:absolute; left:0; right:0; top:0; padding:calc(6px + env(safe-area-inset-top,0px)) 12px 4px; display:flex; justify-content:space-between; align-items:flex-start; color:#fff; pointer-events:none; z-index:5; }
+  #hud .box { background:rgba(0,0,0,.45); border-radius:10px; padding:4px 10px; font-size:15px; font-weight:700; line-height:1.35; }
+  #hud .ver { font-size:11px; opacity:.85; font-weight:400; }
+  #warn { position:absolute; left:50%; top:12%; transform:translateX(-50%); color:#ff5252; font-size:22px; font-weight:900; text-shadow:0 2px 6px rgba(0,0,0,.7); pointer-events:none; z-index:5; display:none; letter-spacing:.05em; white-space:nowrap; }
+  #shootBtn { position:absolute; right:14px; bottom:calc(10px + max(24px, env(safe-area-inset-bottom, 0px))); width:96px; height:96px; border-radius:50%; border:4px solid #ffd54f; background:radial-gradient(circle at 35% 30%, #ef5350, #b71c1c); color:#fff; font-size:24px; font-weight:900; z-index:6; box-shadow:0 6px 16px rgba(0,0,0,.5); display:none; }
+  #shootBtn:active { transform:scale(.93); }
+  #ctrlBar { position:absolute; left:10px; bottom:calc(10px + max(24px, env(safe-area-inset-bottom, 0px))); z-index:6; background:rgba(0,0,0,.5); color:#fff; border-radius:12px; padding:8px 12px; font-size:12.5px; font-weight:700; display:none; flex-direction:column; align-items:flex-start; gap:6px; }
+  #ctrlBar .row { display:flex; align-items:center; gap:8px; }
+  #ctrlBar input[type=range] { width:120px; }
+  .subBtn { display:block; width:100%; padding:12px; margin-top:8px; font-size:16px; font-weight:900; color:#37474f; background:#eceff1; border:2px solid #90a4ae; border-radius:12px; }
+  .subBtn:active { transform:scale(.98); }
+  #exitBtn { position:absolute; right:12px; top:calc(64px + env(safe-area-inset-top, 0px)); z-index:6; background:rgba(0,0,0,.55); color:#fff; border:2px solid #fff; border-radius:10px; padding:8px 14px; font-size:14px; font-weight:900; display:none; }
+  #shootBtn small { display:block; font-size:11px; font-weight:700; }
+  /* overlay card */
+  .overlay { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.55); z-index:10; padding:12px; }
+  .card { background:#fdfdf8; border-radius:18px; width:100%; max-width:400px; max-height:92dvh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,.5); }
+  .cardBody { overflow-y:auto; touch-action:pan-y; padding:16px 18px 10px; -webkit-overflow-scrolling:touch; scrollbar-width:thin; }
+  .cardBody::-webkit-scrollbar { width:5px; }
+  .cardBody::-webkit-scrollbar-thumb { background:#bbb; border-radius:3px; }
+  .card h1 { font-size:24px; text-align:center; margin-bottom:2px; color:#263238; }
+  .card .sub { text-align:center; font-size:12px; color:#78909c; margin-bottom:10px; }
+  #demoCv { display:block; margin:0 auto; background:#232733; border-radius:12px; width:100%; max-width:320px; }
+  #demoCap { text-align:center; font-size:14px; font-weight:700; color:#37474f; min-height:22px; margin-top:8px; }
+  .lines { font-size:14px; color:#455a64; line-height:1.7; margin-top:6px; }
+  .lines b { color:#c62828; }
+  .cardFoot { padding:10px 18px calc(12px + env(safe-area-inset-bottom,0px)); border-top:1px solid #e0e0e0; background:#fdfdf8; }
+  .bigBtn { display:block; width:100%; padding:14px; font-size:19px; font-weight:900; color:#fff; background:linear-gradient(180deg,#ef5350,#c62828); border:none; border-radius:12px; box-shadow:0 4px 10px rgba(0,0,0,.25); }
+  .bigBtn:active { transform:scale(.98); }
+  #resultOverlay { display:none; }
+  #resultTitle { font-size:22px; text-align:center; color:#263238; margin-bottom:6px; }
+  #resultText { font-size:15px; color:#455a64; text-align:center; line-height:1.8; }
+  .scrollHint { text-align:center; font-size:11px; color:#b0bec5; margin-top:4px; }
+</style>
+<script>
+  // 読み込み失敗を無言で死なせない: エラーを準備表示欄に出す
+  window.addEventListener('error', function(e){
+    var el = document.getElementById('errBox');
+    if (el) { el.style.display='block'; el.textContent = 'エラー: ' + (e.message || '不明な失敗'); }
+  });
+</script>
+</head>
+<body>
+<div id="bg"></div>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="hud">
+    <div class="box"><span id="scoreLabel">倒した裏切り者</span> <span id="scoreVal">0</span>人<br>同時発生 最大<span id="capVal">1</span>人<br><span id="modeVal"></span><br><span class="ver">スパイ v23</span></div>
+    <div class="box" id="heartBox">❤️❤️❤️</div>
+  </div>
+  <div id="warn">⚠ 裏切り者がいる！</div>
+  <button id="shootBtn">撃つ<small>SHOOT</small></button>
+  <button id="exitBtn">✕ やめる</button>
+
+  <div class="overlay" id="titleOverlay">
+    <div class="card">
+      <div class="cardBody">
+        <h1>🕵️ スパイ</h1>
+        <div class="sub">スパイ v23 ／ 核だけモック</div>
+        <canvas id="demoCv" width="320" height="230"></canvas>
+        <div id="demoCap">仲間たちに囲まれている…</div>
+        <div id="errBox" style="display:none;color:#c62828;font-size:13px;margin-top:8px;"></div>
+      </div>
+      <div class="cardFoot">
+        <button class="bigBtn" id="startAutoBtn">▶ オート（イージー）</button>
+        <button class="bigBtn" id="startManualBtn" style="background:#c62828;">▶ マニュアル（ハード）</button>
+        <button class="subBtn" id="adminBtn">⚙️ 管理（設定・練習）</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="adminOverlay" style="display:none;z-index:11;">
+    <div class="card">
+      <div class="cardBody">
+        <h1>⚙️ 管理</h1>
+        <div class="sub">設定と練習はここから</div>
+        <div class="lines">
+          <div style="background:#e3f2fd;border:2px solid #64b5f6;border-radius:10px;padding:8px 10px;margin:6px 0;">
+            🎛️ <b>青い丸までの距離（制御距離）：<span id="ctrlVal">30</span></b><br>
+            <input type="range" id="ctrlSlider" min="25" max="130" value="30" style="width:100%;">
+            チャンバラと同じスライダー
+          </div>
+          <div style="background:#fce4ec;border:2px solid #f48fb1;border-radius:10px;padding:8px 10px;margin:6px 0;">
+            ✨ <b>点滅の時間：<span id="flashVal">1.6</span>秒</b>（点滅してから黒くなるまで。この間にも撃てます）<br>
+            <input type="range" id="flashSlider" min="0.3" max="3.0" step="0.1" value="1.6" style="width:100%;">
+            （次に出る裏切り者から効きます）
+          </div>
+          ・オート（イージー）：照準が合うと自動で撃つ。弾は仲間をすり抜ける<br>
+          ・マニュアル（ハード）：自分で撃つ。弾が仲間に当たると即終了
+        </div>
+      </div>
+      <div class="cardFoot">
+        <button class="bigBtn" id="practiceBtn" style="background:#00897b;">🎯 練習（人形で弾撃ち・オートつき）</button>
+        <button class="subBtn" id="adminBackBtn">← タイトルに戻る</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="resultOverlay">
+    <div class="card">
+      <div class="cardBody">
+        <div id="resultTitle">結果</div>
+        <div id="resultText"></div>
+      </div>
+      <div class="cardFoot">
+        <button class="bigBtn" id="retryBtn">もう一度</button>
+        <button class="subBtn" id="toTitleBtn">タイトルへ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var TAU = Math.PI*2;
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function angDiff(a,b){ var d=(a-b)%TAU; if(d>Math.PI)d-=TAU; if(d<-Math.PI)d+=TAU; return d; }
+
+var stage = document.getElementById('stage');
+var cv = document.getElementById('cv');
+var ctx = cv.getContext('2d');
+var scoreEl = document.getElementById('scoreVal');
+var heartEl = document.getElementById('heartBox');
+var warnEl = document.getElementById('warn');
+var shootBtn = document.getElementById('shootBtn');
+var titleOverlay = document.getElementById('titleOverlay');
+var resultOverlay = document.getElementById('resultOverlay');
+var resultTitle = document.getElementById('resultTitle');
+var resultText = document.getElementById('resultText');
+
+var W=390, H=700, DPR=1;
+var CX=0, CY=0, CR=0; // 正円の中心と半径
+
+function resize(){
+  var vw = window.innerWidth, vh = window.innerHeight;
+  var w = Math.min(vw, 480), h = Math.min(vh, 960);
+  // 画面が横長すぎる場合は高さ基準で幅を抑える（スマホ寸法の舞台を中央に）
+  stage.style.width = w+'px'; stage.style.height = h+'px';
+  DPR = Math.min(window.devicePixelRatio||1, 2);
+  cv.width = Math.round(w*DPR); cv.height = Math.round(h*DPR);
+  W=w; H=h;
+  CX = W/2; CY = H/2;
+  CR = Math.min(W,H)*0.44;
+  layoutAllies();
+}
+window.addEventListener('resize', resize);
+
+/* ---------- 音 (WebAudio生成) ---------- */
+var AC=null;
+function beep(freq, dur, type, vol, slideTo){
+  try{
+    if(!AC) AC = new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==='suspended') AC.resume();
+    var o=AC.createOscillator(), g=AC.createGain();
+    o.type=type||'square'; o.frequency.setValueAtTime(freq, AC.currentTime);
+    if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, AC.currentTime+dur);
+    g.gain.setValueAtTime(vol||0.12, AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime+dur);
+    o.connect(g); g.connect(AC.destination);
+    o.start(); o.stop(AC.currentTime+dur);
+  }catch(e){}
+}
+function sndShoot(){ beep(880,0.09,'square',0.15,180); }
+function sndEnemy(){ beep(300,0.12,'sawtooth',0.10,120); }
+function sndHit(){ beep(520,0.10,'square',0.16,980); setTimeout(function(){ beep(1240,0.16,'square',0.14,1600); },70); }
+function sndFly(){ beep(700,0.35,'sine',0.14,180); }
+function sndHurt(){ beep(160,0.25,'sawtooth',0.16,60); }
+function sndOver(){ beep(440,0.5,'triangle',0.16,110); }
+function vibrate(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
+
+/* ---------- ゲーム状態 ---------- */
+var SLOT_N = 8;
+var CTRL_DIST = 30; // チャンバラで本命になった制御距離 (v15の仕組みをそのまま移植)。スライダーで調整可
+function setCtrl(v){
+  CTRL_DIST = v;
+  // チャンバラの placeBlade と同じ: 今の向きのまま、新しい距離の位置に照準点を置き直す (勢いはリセット)
+  if(game && game.aim){
+    var dx = game.aim.x-game.px, dy = game.aim.y-game.py, dd = Math.hypot(dx,dy)||1;
+    game.aim.x = game.px + dx/dd*CTRL_DIST; game.aim.y = game.py + dy/dd*CTRL_DIST;
+    game.aim.ox = game.aim.x; game.aim.oy = game.aim.y;
+  }
+  var s1 = document.getElementById('ctrlSlider');
+  if(s1) s1.value = v;
+  var c1 = document.getElementById('ctrlVal');
+  if(c1) c1.textContent = v;
+}
+var LOCK_NEED = 0.35; // オートのタメが満ちるまでの時間 (照準が裏切り者の近くにある間たまる)
+var FLASH_T = 1.6; // 点滅の時間 (点滅してから黒くなるまで)。スライダーで調整可、次に出る裏切り者から効く
+function setFlash(v){
+  FLASH_T = Math.round(v*10)/10;
+  var s1 = document.getElementById('flashSlider');
+  if(s1) s1.value = FLASH_T;
+  var c1 = document.getElementById('flashVal');
+  if(c1) c1.textContent = FLASH_T.toFixed(1);
+}
+var CHARGE_ANG = 0.35; // この角度 (約20°) 以内に入るとタメがたまり始める
+var autoFire = true; // このゲームがオート (イージー) かマニュアル (ハード) か。タイトルの開始ボタンで決まる
+var lastMode = 'auto'; // 最後に選んだモード (リトライ用)。練習はオートつき
+var slots = []; // {ang, x, y, enter:0..1}
+var game = null;
+
+function slotPos(i){
+  var a = -Math.PI/2 + i*(TAU/SLOT_N);
+  var r = CR; // 敵の中心は円周上に配置
+  return { ang:a, x: CX + Math.cos(a)*r, y: CY + Math.sin(a)*r };
+}
+function spawnPosFor(i){
+  // 中心からそのスロットへ伸ばした延長線上で、画面の外に出る位置
+  var p = slotPos(i);
+  var dx = p.x-CX, dy = p.y-CY, d = Math.hypot(dx,dy)||1;
+  var dist = Math.hypot(W,H) + 80;
+  return { x: CX + dx/d*dist, y: CY + dy/d*dist };
+}
+function layoutAllies(){
+  for(var i=0;i<slots.length;i++){
+    var p = slotPos(i); slots[i].hx=p.x; slots[i].hy=p.y; slots[i].ang=p.ang;
+    if(slots[i].enter >= 1){ slots[i].x=p.x; slots[i].y=p.y; }
+    else { var sp = spawnPosFor(i); slots[i].sx=sp.x; slots[i].sy=sp.y; }
+  }
+}
+function makeSlots(){
+  slots = [];
+  for(var i=0;i<SLOT_N;i++){ var p=slotPos(i); slots.push({ang:p.ang,hx:p.x,hy:p.y,x:p.x,y:p.y,enter:1,sx:p.x,sy:p.y, st:'ally', flashT:0, aimT:0, aimMax:3, interval:3, hitT:0, fxT:0, pdx:1, pdy:0}); }
+}
+
+function newGame(practice){
+  makeSlots();
+  game = {
+    running:true, over:false, practice:!!practice, paused:true, // 開始直後は一時停止。画面に触ると始まる
+    px:CX, py:CY, // プレイヤー位置
+    scope: -Math.PI/2, // 照準の角度 (チャンバラ式の照準点から決まる)
+    aim:{ x:CX+30, y:CY, ox:CX+30, oy:CY }, // チャンバラ式: 制御距離30で物理が持つ照準点
+    score:0, hearts:3, inv:0, autoCd:0, lockT:0, muzzle:null, emuzzles:[], fxs:[],
+    spawnT:2.0, // 次の裏切り者が出るまでの時間 (最初は2秒間隔)
+    bullets:[], ebullets:[], flyers:[], popups:[],
+    hitStop:0, shake:0, time:0, overReason:''
+  };
+  scoreEl.textContent='0';
+  document.getElementById('scoreLabel').textContent = practice ? '当てた人形' : '倒した裏切り者';
+  heartEl.textContent = practice ? '🎯 練習中' : '❤️❤️❤️';
+  warnEl.style.display='none';
+  document.getElementById('exitBtn').style.display = practice ? 'block' : 'none';
+  var capEl = document.getElementById('capVal'); if(capEl) capEl.textContent = '1';
+  var modeEl = document.getElementById('modeVal'); if(modeEl) modeEl.textContent = practice ? '🎯 練習' : (autoFire ? '▶ オート（イージー）' : '▶ マニュアル（ハード）');
+}
+
+function practiceHit(si, b){
+  // 練習の人形: エフェクトを出して弾の延長線上に吹っ飛び、外から補充が入る
+  var s = slots[si];
+  var bd = Math.hypot(b.vx, b.vy)||1;
+  game.flyers.push({ x:s.x, y:s.y, dx:b.vx/bd, dy:b.vy/bd, speed:520, rot:0, vr:(Math.random()<0.5?-1:1)*11, t:0, dummy:true });
+  game.fxs.push({ x:s.x, y:s.y, t:0 });
+  game.score++;
+  scoreEl.textContent = String(game.score);
+  game.popups.push({x:s.x, y:s.y-30, text:'命中！', t:0, col:'#ffd54f'});
+  var sp = spawnPosFor(si);
+  s.enter = 0; s.sx = sp.x; s.sy = sp.y; s.x = sp.x; s.y = sp.y;
+  game.shake = 5;
+  sndHit(); setTimeout(sndFly, 50); vibrate(30);
+}
+
+function nextInterval(){
+  var n = game.score;
+  // 間隔が少し短い「速い敵」の出現率 (指数カーブで段階的に増える。本人の節目: 100〜 / 200〜はもっと上がる):
+  //  100人で約0% → 150人で約16% → 200人で約25% → 300人で約47% → 上限約60%に漸近
+  if(n >= 100){
+    var pf = n < 200 ? 0.35*(1 - Math.exp(-(n-100)/80))
+                     : 0.25 + 0.35*(1 - Math.exp(-(n-200)/100));
+    if(Math.random() < pf) return Math.round((0.9 + Math.random()*0.7)*10)/10;
+  }
+  // 間隔の下限は指数カーブで下がっていく: 最初はほぼ3秒のまま、後半に効いてきて下限1.2秒に漸近
+  var min = 1.2 + 1.8*Math.exp(-n/35);
+  return Math.round((min + Math.random()*(3.0-min))*10)/10;
+}
+
+function traitorCap(){
+  // 同時に出る裏切り者の上限 (本人の指定): 5人倒すまで1人 / 以後2人 / 20人で3人
+  if(game.score >= 20) return 3;
+  if(game.score >= 5) return 2;
+  return 1;
+}
+function activeTraitors(){
+  var n = 0;
+  for(var i=0;i<slots.length;i++) if(slots[i].st==='flash' || slots[i].st==='black' || slots[i].st==='hit') n++;
+  return n;
+}
+function spawnInterval(){
+  // 裏切り者の発生間隔 (本人の指定): 最初は2秒 / 5人から2〜3秒 / 10人から1〜5秒 (いずれも0.5秒単位でランダム)、以後同じ
+  var n = game.score;
+  if(n < 5) return 2.0;
+  if(n < 10) return 2 + Math.floor(Math.random()*3)*0.5; // 2.0 / 2.5 / 3.0
+  return 1 + Math.floor(Math.random()*9)*0.5; // 1.0 〜 5.0
+}
+function spawnTraitor(){
+  var cand = [];
+  for(var i=0;i<slots.length;i++) if(slots[i].st==='ally' && slots[i].enter>=1) cand.push(i);
+  if(!cand.length) return;
+  var s = slots[cand[Math.floor(Math.random()*cand.length)]];
+  s.st = 'flash'; s.flashT = FLASH_T; s.interval = nextInterval(); s.aimT = s.interval; s.aimMax = s.interval;
+  beep(990,0.08,'square',0.08); setTimeout(function(){ beep(990,0.08,'square',0.08); },140);
+}
+
+function shoot(fromAuto){
+  if(!game || !game.running || game.over || game.paused) return; // 一時停止中は撃つボタンを押しても何も起きない
+  sndShoot(); vibrate(15);
+  var a = game.scope;
+  game.muzzle = { x:game.px + Math.cos(a)*26, y:game.py + Math.sin(a)*26, ang:a, t:0 }; // 発砲エフェクト (マズルフラッシュ)
+  // auto=true の弾は仲間をすり抜ける (オート専用)。手動の弾は今まで通り仲間に当たる
+  game.bullets.push({ x:game.px, y:game.py, vx:Math.cos(a)*265, vy:Math.sin(a)*265, life:1.6, auto:!!fromAuto }); // 敵の弾と同じ速度
+}
+
+function startHit(b, si){
+  // 弾が当たった瞬間: まずエフェクトを出して、一拍置いてから吹っ飛ぶ (余韻)。裏切り者ごとに個別管理
+  var s = slots[si];
+  var bd = Math.hypot(b.vx, b.vy)||1;
+  s.pdx = b.vx/bd; s.pdy = b.vy/bd;
+  s.st = 'hit'; s.hitT = 0.28; s.fxT = 0;
+  game.hitStop = 0.07; game.shake = 6;
+  sndHit(); vibrate(30);
+}
+function launchFlyer(si){
+  var s = slots[si];
+  game.flyers.push({ x:s.x, y:s.y, dx:s.pdx, dy:s.pdy, speed:520, rot:0, vr:(Math.random()<0.5?-1:1)*11, t:0 });
+  game.score++;
+  game.spawnT = spawnInterval(); // 倒したら、次が出るまで発生間隔ぶん空ける
+  scoreEl.textContent = String(game.score);
+  var capEl2 = document.getElementById('capVal'); if(capEl2) capEl2.textContent = String(traitorCap());
+  game.popups.push({x:s.x, y:s.y-30, text:'倒した！ +1', t:0, col:'#ffd54f'});
+  // 新人の補充: 中心からの延長線上の画面外から入ってくる
+  var sp = spawnPosFor(si);
+  s.st = 'ally'; s.enter = 0; s.sx = sp.x; s.sy = sp.y; s.x = sp.x; s.y = sp.y;
+  game.shake = 7;
+  sndFly(); vibrate(40);
+}
+
+function gameOver(reason, title){
+  game.over = true; game.running = false;
+  game.overReason = reason;
+  warnEl.style.display='none';
+  shootBtn.style.display='none';
+  sndOver(); vibrate(120);
+  resultTitle.textContent = title;
+  resultText.innerHTML = reason + '<br><br>倒した裏切り者：<b>' + game.score + '人</b><br>モード：' + (game.practice ? '練習' : (autoFire ? 'オート（イージー）' : 'マニュアル（ハード）'));
+  setTimeout(function(){ resultOverlay.style.display='flex'; }, 650);
+}
+
+function hurtPlayer(){
+  game.hearts--;
+  heartEl.textContent = game.hearts>0 ? '❤️'.repeat(game.hearts) : '💔';
+  game.inv = 1.6; game.shake = 9;
+  sndHurt(); vibrate(80);
+  game.popups.push({x:game.px, y:game.py-36, text:'当たった！', t:0, col:'#ff8a80'});
+  if(game.hearts<=0) gameOver('裏切り者の弾に倒れた…', '💥 倒れた…');
+}
+
+/* ---------- 入力: 相対ドラッグ1:1 ---------- */
+var drag = null;
+function ptrPos(e){
+  var r = cv.getBoundingClientRect();
+  var t = (e.touches && e.touches[0]) ? e.touches[0] : e;
+  return { x: t.clientX - r.left, y: t.clientY - r.top };
+}
+cv.addEventListener('pointerdown', function(e){
+  if(!game || !game.running) return;
+  var p = ptrPos(e);
+  drag = { sx:p.x, sy:p.y, lx:p.x, ly:p.y, px:game.px, py:game.py };
+  game.paused = false; // 画面に触ったら再開
+  try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+});
+cv.addEventListener('pointermove', function(e){
+  if(!drag || !game || !game.running) return;
+  var p = ptrPos(e);
+  var nx = drag.px + (p.x - drag.sx);
+  var ny = drag.py + (p.y - drag.sy);
+  // 正円の外に出られない (中心からの距離で制限)
+  var dx = nx-CX, dy = ny-CY, d = Math.hypot(dx,dy), maxD = CR-58;
+  if(d > maxD){ nx = CX + dx/d*maxD; ny = CY + dy/d*maxD; }
+  game.px = nx; game.py = ny;
+});
+function endDrag(){
+  drag=null;
+  if(game && game.running && !game.over) game.paused = true; // 指を離したら一時停止
+}
+cv.addEventListener('pointerup', endDrag);
+cv.addEventListener('pointercancel', endDrag);
+
+shootBtn.addEventListener('pointerdown', function(e){ e.preventDefault(); e.stopPropagation(); shoot(); });
+
+/* ---------- 更新 ---------- */
+function update(dt){
+  if(!game || !game.running) return;
+  if(game.paused) return; // 指を離している間は一時停止 (時間も弾も全部止まる)
+  if(game.hitStop > 0){ game.hitStop -= dt; return; } // ヒットストップ (気持ちよさ)
+  game.time += dt;
+  if(game.inv > 0) game.inv -= dt;
+  // 発砲エフェクトの寿命
+  if(game.muzzle){ game.muzzle.t += dt; if(game.muzzle.t > 0.09) game.muzzle = null; }
+  for(var mz=game.emuzzles.length-1; mz>=0; mz--){ game.emuzzles[mz].t += dt; if(game.emuzzles[mz].t > 0.09) game.emuzzles.splice(mz,1); }
+  if(game.shake > 0) game.shake = Math.max(0, game.shake - dt*26);
+
+  // 補充の新人: 画面外から延長線上をまっすぐ自分の位置まで入ってくる
+  for(var i=0;i<slots.length;i++){
+    var sl2 = slots[i];
+    if(sl2.enter < 1){
+      sl2.enter = Math.min(1, sl2.enter + dt/0.65);
+      var et = sl2.enter, ee = 1 - Math.pow(1-et, 3);
+      sl2.x = sl2.sx + (sl2.hx - sl2.sx)*ee;
+      sl2.y = sl2.sy + (sl2.hy - sl2.sy)*ee;
+    }
+  }
+
+  // 照準: チャンバラと同じ仕組み (Verletの照準点を制御距離30で持ち、照準はその延長線)
+  var ap = game.aim;
+  var tvx = (ap.x - ap.ox)*0.90, tvy = (ap.y - ap.oy)*0.90;
+  ap.ox = ap.x; ap.oy = ap.y;
+  ap.x += tvx; ap.y += tvy;
+  var adx = ap.x - game.px, ady = ap.y - game.py, ad = Math.hypot(adx,ady)||1;
+  ap.x = game.px + adx/ad*CTRL_DIST; ap.y = game.py + ady/ad*CTRL_DIST;
+  game.scope = Math.atan2(ap.y - game.py, ap.x - game.px);
+  // 焦点表示用: 一番合っている裏切り者で判定 (複数同時に対応)
+  var focus = 0;
+  for(var fi2=0; fi2<slots.length; fi2++){
+    var fs = slots[fi2];
+    if(fs.st!=='flash' && fs.st!=='black') continue;
+    var fdiff = Math.abs(angDiff(Math.atan2(fs.y - game.py, fs.x - game.px), game.scope));
+    focus = Math.max(focus, clamp(1 - fdiff/0.9, 0, 1));
+  }
+  game.focus = focus;
+
+  // オート射撃 (2段構え): 一番照準に近い裏切り者を狙う (複数同時に対応)
+  //  1) 照準が裏切り者の近く (CHARGE_ANG以内) にある間、タメがたまる
+  //  2) タメが満ちた状態で照準が実際に当たる角度を横切った瞬間に撃つ
+  // オート弾は仲間をすり抜けるので、間に仲間がいても撃つ (手動弾は今まで通り仲間に当たって即終了)
+  if(game.autoCd > 0) game.autoCd -= dt;
+  if(autoFire && !game.practice){
+    var abest=-1, abDiff=1e9, abDist=1;
+    for(var ai2=0; ai2<slots.length; ai2++){
+      var as2 = slots[ai2];
+      if(as2.st!=='flash' && as2.st!=='black') continue;
+      var ad2 = Math.abs(angDiff(Math.atan2(as2.y-game.py, as2.x-game.px), game.scope));
+      if(ad2<abDiff){ abDiff=ad2; abest=ai2; abDist=Math.hypot(as2.x-game.px, as2.y-game.py)||1; }
+    }
+    if(abest>=0 && abDiff < CHARGE_ANG){
+      game.lockT = Math.min(1, game.lockT + dt/LOCK_NEED);
+      var aTol = Math.asin(Math.min(1, 25/abDist));
+      if(game.lockT >= 0.99 && abDiff < aTol && game.autoCd<=0){ shoot(true); game.autoCd = 0.6; game.lockT = 0; }
+    } else {
+      game.lockT = Math.max(0, game.lockT - dt/0.9); // 離れてもすぐには消えない
+    }
+  } else if(!game.practice) {
+    game.lockT = Math.max(0, game.lockT - dt/0.9);
+  }
+
+  // 練習のオート: 一番照準に近い人形を相手に、同じ2段構えで撃つ
+  if(game.practice && autoFire){
+    var best=-1, bestDiff=1e9, bestDist=1;
+    for(var qi=0; qi<slots.length; qi++){
+      var qs=slots[qi]; if(qs.enter<1) continue;
+      var qd=Math.abs(angDiff(Math.atan2(qs.y-game.py, qs.x-game.px), game.scope));
+      if(qd<bestDiff){ bestDiff=qd; best=qi; bestDist=Math.hypot(qs.x-game.px, qs.y-game.py)||1; }
+    }
+    if(best>=0 && bestDiff < CHARGE_ANG){
+      game.lockT = Math.min(1, game.lockT + dt/LOCK_NEED);
+      var pTol = Math.asin(Math.min(1, 25/bestDist));
+      if(game.lockT>=0.99 && bestDiff < pTol && game.autoCd<=0){ shoot(true); game.autoCd=0.6; game.lockT=0; }
+    } else {
+      game.lockT = Math.max(0, game.lockT - dt/0.9);
+    }
+  }
+
+  // 裏切り者の発生管理 (練習では出ない): 上限まで、指数カーブの間隔で1人ずつ増える
+  if(!game.practice){
+    var act = activeTraitors();
+    warnEl.style.display = act > 0 ? 'block' : 'none';
+    var capEl3 = document.getElementById('capVal'); if(capEl3) capEl3.textContent = String(traitorCap());
+    game.spawnT -= dt;
+    if(game.spawnT <= 0){
+      if(act < traitorCap()){
+        spawnTraitor();
+        game.spawnT = spawnInterval();
+      } else {
+        game.spawnT = 0.5; // 上限に達していたら少し待って再判定
+      }
+    }
+  }
+
+  // 裏切り者ごとの進行: 点滅 → 黒化して狙う → 発砲 (間隔は敵ごと) / 被弾エフェクト → 吹っ飛び
+  for(var ti=0; ti<slots.length; ti++){
+    var t2 = slots[ti];
+    if(t2.st==='flash'){
+      t2.flashT -= dt;
+      if(t2.flashT <= 0){ t2.st='black'; t2.aimT = t2.interval; t2.aimMax = t2.interval; }
+    } else if(t2.st==='black'){
+      t2.aimT -= dt;
+      if(t2.aimT <= 0){
+        // その瞬間のプレイヤー位置へ発砲
+        var dx2 = game.px - t2.x, dy2 = game.py - t2.y, d2 = Math.hypot(dx2,dy2)||1;
+        game.emuzzles.push({ x:t2.x + dx2/d2*26, y:t2.y + dy2/d2*26, ang:Math.atan2(dy2,dx2), t:0 });
+        game.ebullets.push({ x:t2.x, y:t2.y, vx:dx2/d2*265, vy:dy2/d2*265, life:3 });
+        sndEnemy();
+        t2.aimT = t2.interval; t2.aimMax = t2.interval; // この敵の間隔でまた狙い直す
+      }
+    } else if(t2.st==='hit'){
+      t2.fxT += dt;
+      t2.hitT -= dt;
+      if(t2.hitT <= 0) launchFlyer(ti);
+    }
+  }
+
+  // 自分の弾
+  for(var bi=game.bullets.length-1; bi>=0; bi--){
+    var b = game.bullets[bi];
+    b.x += b.vx*dt; b.y += b.vy*dt; b.life -= dt;
+    var hit = false;
+    for(var si=0; si<slots.length; si++){
+      var sl = slots[si];
+      if(sl.enter < 1) continue; // 補充で入ってくる途中は当たり判定なし (画面外で誤射扱いにしない)
+      if(Math.hypot(b.x-sl.x, b.y-sl.y) < 25){
+        if(b.auto && !game.practice && sl.st==='ally') continue; // オート弾は仲間をすり抜ける (練習の人形は対象なので当たる)
+        if(!game.practice && sl.st==='hit') continue; // エフェクト中の裏切り者は通り抜ける (二重ヒットにしない)
+        hit = true;
+        if(game.practice){
+          practiceHit(si, b);
+        } else if(sl.st==='flash' || sl.st==='black'){
+          startHit(b, si);
+        } else {
+          gameOver('白い仲間を撃ってしまった…', '😱 誤射…！');
+        }
+        break;
+      }
+    }
+    if(hit || b.life<=0) game.bullets.splice(bi,1);
+    if(game.over) return;
+  }
+
+  // 裏切り者の弾
+  for(var ei=game.ebullets.length-1; ei>=0; ei--){
+    var eb = game.ebullets[ei];
+    eb.x += eb.vx*dt; eb.y += eb.vy*dt; eb.life -= dt;
+    var gone = eb.life<=0 || Math.hypot(eb.x-CX, eb.y-CY) > CR+30;
+    if(!gone && game.inv<=0 && Math.hypot(eb.x-game.px, eb.y-game.py) < 22){
+      game.ebullets.splice(ei,1);
+      hurtPlayer();
+      if(game.over) return;
+      continue;
+    }
+    if(gone) game.ebullets.splice(ei,1);
+  }
+
+  // 吹っ飛ぶ裏切り者/人形: 弾の延長線上をまっすぐ加速しながら飛ぶ (複数同時あり)
+  for(var fi3=game.flyers.length-1; fi3>=0; fi3--){
+    var f = game.flyers[fi3];
+    f.t += dt; f.speed += 1500*dt;
+    f.x += f.dx * f.speed * dt; f.y += f.dy * f.speed * dt; f.rot += f.vr*dt;
+    if(f.t > 0.85) game.flyers.splice(fi3,1);
+  }
+  for(var pi=game.popups.length-1; pi>=0; pi--){
+    game.popups[pi].t += dt; game.popups[pi].y -= 34*dt;
+    if(game.popups[pi].t > 0.9) game.popups.splice(pi,1);
+  }
+  for(var fi=game.fxs.length-1; fi>=0; fi--){
+    game.fxs[fi].t += dt;
+    if(game.fxs[fi].t > 0.3) game.fxs.splice(fi,1);
+  }
+}
+
+/* ---------- 描画 ---------- */
+function drawPerson(x, y, r, shirt, skin, scale, alpha, rot){
+  ctx.save();
+  ctx.translate(x,y); if(rot) ctx.rotate(rot);
+  ctx.globalAlpha = alpha==null?1:alpha;
+  var s = scale||1; ctx.scale(s,s);
+  // 体 (服)
+  ctx.fillStyle = shirt;
+  ctx.beginPath(); ctx.arc(0, r*0.45, r*0.95, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 2; ctx.stroke();
+  // 頭
+  ctx.fillStyle = skin;
+  ctx.beginPath(); ctx.arc(0, -r*0.55, r*0.62, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 2; ctx.stroke();
+  // 目
+  ctx.fillStyle = '#263238';
+  ctx.beginPath(); ctx.arc(-r*0.22, -r*0.55, r*0.08, 0, TAU); ctx.arc(r*0.22, -r*0.55, r*0.08, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+function drawMuzzle(m){
+  // ピストルのマズルフラッシュ: 星型の閃光 + 芯
+  var k = 1 - m.t/0.09; // 1→0
+  ctx.save();
+  ctx.translate(m.x, m.y); ctx.rotate(m.ang);
+  ctx.globalAlpha = Math.max(0, k);
+  ctx.fillStyle = '#ffb300';
+  ctx.beginPath();
+  var L = 20*k + 6, S = 6*k + 2;
+  ctx.moveTo(L, 0); ctx.lineTo(S*0.4, S); ctx.lineTo(L*0.45, S*0.35); ctx.lineTo(L*0.7, S*1.5); ctx.lineTo(S*0.2, S*0.55);
+  ctx.lineTo(S*0.2, -S*0.55); ctx.lineTo(L*0.7, -S*1.5); ctx.lineTo(L*0.45, -S*0.35); ctx.lineTo(S*0.4, -S);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#fffde7';
+  ctx.beginPath(); ctx.arc(2, 0, 5*k + 2, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+function draw(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.clearRect(0,0,W,H);
+  // 舞台の背景
+  ctx.fillStyle = '#232733'; ctx.fillRect(0,0,W,H);
+  var shx=0, shy=0;
+  if(game && game.shake>0){ shx=(Math.random()-0.5)*game.shake; shy=(Math.random()-0.5)*game.shake; }
+  ctx.save(); ctx.translate(shx, shy);
+
+  // 壁 (実況なし配置: 縦長=上下 / 横長=左右, 余白の約2/3, 民宿の和室ふう)
+  var portrait = H >= W;
+  ctx.fillStyle = '#ded2b4';
+  if(portrait){
+    var wt = Math.max(0, (CY-CR)) * 2/3;
+    ctx.fillRect(0,0,W,wt); ctx.fillRect(0,H-wt,W,wt);
+    ctx.fillStyle = '#6d4c41';
+    for(var wx=30; wx<W; wx+=92){ ctx.fillRect(wx,0,10,wt); ctx.fillRect(wx,H-wt,10,wt); }
+    ctx.fillStyle = '#8d6e63'; ctx.fillRect(0,wt-6,W,6); ctx.fillRect(0,H-wt,W,6);
+  } else {
+    var wt2 = Math.max(0, (CX-CR)) * 2/3;
+    ctx.fillStyle = '#ded2b4'; ctx.fillRect(0,0,wt2,H); ctx.fillRect(W-wt2,0,wt2,H);
+    ctx.fillStyle = '#6d4c41';
+    for(var wy=30; wy<H; wy+=92){ ctx.fillRect(0,wy,wt2,10); ctx.fillRect(W-wt2,wy,wt2,10); }
+    ctx.fillStyle = '#8d6e63'; ctx.fillRect(wt2-6,0,6,H); ctx.fillRect(W-wt2,0,6,H);
+  }
+
+  // 正円の床
+  ctx.fillStyle = '#37474f';
+  ctx.beginPath(); ctx.arc(CX,CY,CR,0,TAU); ctx.fill();
+  ctx.fillStyle = '#455a64';
+  ctx.beginPath(); ctx.arc(CX,CY,CR-10,0,TAU); ctx.fill();
+  ctx.strokeStyle = '#90a4ae'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(CX,CY,CR,0,TAU); ctx.stroke();
+  // プレイヤーの動ける範囲 (うっすら)
+  ctx.strokeStyle = 'rgba(255,255,255,.13)'; ctx.lineWidth = 2; ctx.setLineDash([6,8]);
+  ctx.beginPath(); ctx.arc(CX,CY,CR-58,0,TAU); ctx.stroke(); ctx.setLineDash([]);
+
+  if(game){
+    var blinkOn = (Math.floor(game.time*7)%2===0);
+
+    // 裏切り者の狙い線 (黒くなって狙っている間、全員分)
+    for(var nl=0; nl<slots.length; nl++){
+      var ns = slots[nl];
+      if(ns.st!=='black') continue;
+      ctx.strokeStyle = 'rgba(255,60,60,.75)'; ctx.lineWidth = 2; ctx.setLineDash([5,5]);
+      ctx.beginPath(); ctx.moveTo(ns.x, ns.y); ctx.lineTo(game.px, game.py); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#ff5252';
+      ctx.beginPath(); ctx.arc(game.px, game.py, 6+3*Math.sin(game.time*16), 0, TAU); ctx.fill();
+    }
+
+    // スコープ: プレイヤーから伸びる回転ライン + 焦点リング
+    // スコープの位置は円周上 (プレイヤーがどこにいても、照準方向の先が円とぶつかる点)
+    var rdx = Math.cos(game.scope), rdy = Math.sin(game.scope);
+    var ocx = game.px-CX, ocy = game.py-CY;
+    var bq = ocx*rdx + ocy*rdy;
+    var cq = ocx*ocx + ocy*ocy - CR*CR;
+    var tt2 = -bq + Math.sqrt(Math.max(0, bq*bq - cq));
+    var sx = game.px + rdx*tt2;
+    var sy = game.py + rdy*tt2;
+    game.scopePt = { x:sx, y:sy };
+    var foc = game.focus||0;
+    ctx.strokeStyle = foc>0.75 ? 'rgba(255,213,79,.95)' : 'rgba(255,255,255,.45)';
+    ctx.lineWidth = foc>0.75 ? 3 : 2;
+    ctx.beginPath(); ctx.moveTo(game.px, game.py); ctx.lineTo(sx, sy); ctx.stroke();
+    var fr = 26 - 12*foc; // 焦点が合うほどリングが締まる
+    ctx.strokeStyle = foc>0.75 ? '#ffd54f' : 'rgba(255,255,255,.7)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(sx, sy, fr, 0, TAU); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(sx-fr-7, sy); ctx.lineTo(sx-fr+3, sy); ctx.moveTo(sx+fr-3, sy); ctx.lineTo(sx+fr+7, sy);
+    ctx.moveTo(sx, sy-fr-7); ctx.lineTo(sx, sy-fr+3); ctx.moveTo(sx, sy+fr-3); ctx.lineTo(sx, sy+fr+7);
+    ctx.stroke();
+    if(foc>0.75){
+      ctx.fillStyle = '#ffd54f'; ctx.font = '900 13px sans-serif'; ctx.textAlign='center';
+      ctx.fillText('LOCK!', sx, sy - fr - 12);
+    }
+    // 制御点 (チャンバラと同じ青い丸): 物理が持っている照準点そのもの
+    ctx.fillStyle = '#42a5f5'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(game.aim.x, game.aim.y, 6, 0, TAU); ctx.fill(); ctx.stroke();
+    // オートのタメ表示: 照準の周りの金色の弧が満ちたら、次に合った瞬間に撃つ
+    if(autoFire && game.lockT > 0){
+      ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(sx, sy, fr + 8, -Math.PI/2, -Math.PI/2 + game.lockT*TAU); ctx.stroke();
+      if(game.lockT >= 0.99){
+        ctx.fillStyle = '#ffd54f'; ctx.font = '900 12px sans-serif'; ctx.textAlign='center';
+        ctx.fillText('READY', sx, sy + fr + 24);
+      }
+    }
+
+    // 仲間たち
+    for(var i=0;i<slots.length;i++){
+      var s = slots[i];
+      var shirt = '#ffffff', skin = '#ffccbc';
+      if(game.practice){ shirt = '#c9a227'; skin = '#f5deb3'; }
+      if(s.st==='black' || s.st==='hit'){ shirt = '#111111'; skin = '#b0bec5'; }
+      else if(s.st==='flash' && blinkOn){ shirt = '#111111'; skin = '#b0bec5'; }
+      var sc = 1;
+      var jx = s.x, jy = s.y;
+      if(s.st==='hit'){ jx += (Math.random()-0.5)*7; jy += (Math.random()-0.5)*7; }
+      drawPerson(jx, jy, 22, shirt, skin, sc, clamp(s.enter*2, 0, 1), 0);
+      if(s.st==='flash'){
+        ctx.fillStyle = blinkOn ? '#ff5252' : '#ffd54f';
+        ctx.font = '900 20px sans-serif'; ctx.textAlign='center';
+        ctx.fillText('!', s.x, s.y - 40);
+      }
+      if(s.st==='black'){
+        ctx.fillStyle = '#ff5252'; ctx.font = '900 13px sans-serif'; ctx.textAlign='center';
+        ctx.fillText('裏切り者', s.x, s.y - 40);
+      }
+      if(game.practice){
+        ctx.fillStyle = '#ffe082'; ctx.font = '700 11px sans-serif'; ctx.textAlign='center';
+        ctx.fillText('人形', s.x, s.y + 42);
+      }
+    }
+
+    // 裏切り者の発砲ゲージ: キャラの周りの輪が満タンになると撃ってくる (全員分)
+    for(var gi=0; gi<slots.length; gi++){
+      var tg = slots[gi];
+      if(tg.st!=='black') continue;
+      var prog = clamp(1 - tg.aimT/tg.aimMax, 0, 1);
+      var gr = 32;
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = 'rgba(255,255,255,.28)';
+      ctx.beginPath(); ctx.arc(tg.x, tg.y, gr, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = prog < 0.6 ? '#ffd54f' : (prog < 0.85 ? '#ff9800' : '#ff5252');
+      ctx.beginPath(); ctx.arc(tg.x, tg.y, gr, -Math.PI/2, -Math.PI/2 + prog*TAU); ctx.stroke();
+      // 発砲までの残り秒 (この敵の間隔の速さが読めるように)
+      ctx.fillStyle = prog >= 0.85 ? '#ff5252' : '#eceff1';
+      ctx.font = '900 12px sans-serif'; ctx.textAlign='center';
+      ctx.fillText(tg.aimT.toFixed(1), tg.x, tg.y + gr + 16);
+      if(prog >= 0.85 && Math.floor(game.time*10)%2===0){
+        ctx.fillStyle = '#ff5252'; ctx.font = '900 12px sans-serif'; ctx.textAlign='center';
+        ctx.fillText('撃つ！', tg.x, tg.y + gr + 32);
+      }
+    }
+
+    // ヒットエフェクト: 当たった裏切り者の場所で輪が広がり、星が散る (この後キャラが吹っ飛ぶ)
+    for(var hi2=0; hi2<slots.length; hi2++){
+      var hs2 = slots[hi2];
+      if(hs2.st!=='hit') continue;
+      var hp2 = clamp(hs2.fxT/0.28, 0, 1);
+      ctx.strokeStyle = 'rgba(255,213,79,' + (1-hp2) + ')'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(hs2.x, hs2.y, 12 + hs2.fxT*120, 0, TAU); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,' + (1-hp2) + ')';
+      ctx.beginPath(); ctx.arc(hs2.x, hs2.y, 16*(1-hp2) + 4, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(255,213,79,' + (1-hp2) + ')'; ctx.font = '15px sans-serif'; ctx.textAlign='center';
+      for(var hs=0; hs<7; hs++){
+        var ha = hs*(TAU/7) + hs2.fxT*3, hr = 18 + hs2.fxT*95;
+        ctx.fillText('✦', hs2.x + Math.cos(ha)*hr, hs2.y + Math.sin(ha)*hr);
+      }
+    }
+
+    // 練習のヒットエフェクト (人形用、複数同時に出る)
+    for(var fx2=0; fx2<game.fxs.length; fx2++){
+      var ef = game.fxs[fx2], ep = clamp(ef.t/0.3, 0, 1);
+      ctx.strokeStyle = 'rgba(255,213,79,' + (1-ep) + ')'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(ef.x, ef.y, 12 + ef.t*120, 0, TAU); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,213,79,' + (1-ep) + ')'; ctx.font = '15px sans-serif'; ctx.textAlign='center';
+      for(var es=0; es<7; es++){
+        var ea = es*(TAU/7) + ef.t*3, er = 18 + ef.t*95;
+        ctx.fillText('✦', ef.x + Math.cos(ea)*er, ef.y + Math.sin(ea)*er);
+      }
+    }
+
+    // 発砲エフェクト (自分と敵の両方)
+    for(var mz2=0; mz2<game.emuzzles.length; mz2++) drawMuzzle(game.emuzzles[mz2]);
+    if(game.muzzle) drawMuzzle(game.muzzle);
+
+    // 吹っ飛ぶ裏切り者/人形 (複数同時あり)
+    for(var fl2=0; fl2<game.flyers.length; fl2++){
+      var f2 = game.flyers[fl2];
+      if(f2.dummy) drawPerson(f2.x, f2.y, 22, '#c9a227', '#f5deb3', 1, Math.max(0, 1 - f2.t*0.7), f2.rot);
+      else drawPerson(f2.x, f2.y, 22, '#111111', '#b0bec5', 1, Math.max(0, 1 - f2.t*0.7), f2.rot);
+      ctx.fillStyle = '#ffd54f'; ctx.font = '16px sans-serif'; ctx.textAlign='center';
+      for(var st=0; st<5; st++){
+        var sa = f2.t*6 + st*(TAU/5);
+        ctx.fillText('✦', f2.x + Math.cos(sa)*34, f2.y + Math.sin(sa)*34);
+      }
+    }
+
+    // プレイヤー (無敵中は点滅)
+    var pAlpha = (game.inv>0 && Math.floor(game.time*10)%2===0) ? 0.35 : 1;
+    drawPerson(game.px, game.py, 20, '#1e88e5', '#ffccbc', 1, pAlpha, 0);
+    // 銃の向き = 照準の向き (中心固定モードではプレイヤーの回転がこれで読める)
+    ctx.save(); ctx.translate(game.px, game.py); ctx.rotate(game.scope);
+    ctx.fillStyle = '#263238'; ctx.fillRect(10, -3, 17, 6);
+    ctx.fillStyle = '#90a4ae'; ctx.fillRect(24, -2, 4, 4);
+    ctx.restore();
+    ctx.fillStyle = '#fff'; ctx.font = '900 11px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('YOU', game.px, game.py + 40);
+
+    // 弾
+    ctx.fillStyle = '#fff59d';
+    for(var bi2=0; bi2<game.bullets.length; bi2++){ ctx.beginPath(); ctx.arc(game.bullets[bi2].x, game.bullets[bi2].y, 5, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = '#ff5252';
+    for(var ei2=0; ei2<game.ebullets.length; ei2++){ ctx.beginPath(); ctx.arc(game.ebullets[ei2].x, game.ebullets[ei2].y, 6, 0, TAU); ctx.fill(); }
+
+    // ポップアップ
+    for(var pi2=0; pi2<game.popups.length; pi2++){
+      var pp = game.popups[pi2];
+      ctx.globalAlpha = Math.max(0, 1 - pp.t);
+      ctx.fillStyle = pp.col; ctx.font = '900 17px sans-serif'; ctx.textAlign='center';
+      ctx.fillText(pp.text, pp.x, pp.y);
+      ctx.globalAlpha = 1;
+    }
+
+    // 一時停止の表示 (指を離している間)
+    if(game.paused && !game.over){
+      ctx.fillStyle = 'rgba(0,0,0,.45)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#fff'; ctx.font = '900 30px sans-serif'; ctx.textAlign='center';
+      ctx.fillText('⏸ 一時停止中', CX, CY - 8);
+      ctx.font = '700 15px sans-serif'; ctx.fillStyle = '#cfd8dc';
+      ctx.fillText('画面に触ると再開します', CX, CY + 24);
+    }
+  }
+  ctx.restore();
+}
+
+var lastTs = 0;
+function loop(ts){
+  var dt = Math.min(0.033, (ts - lastTs)/1000 || 0.016);
+  lastTs = ts;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+/* ---------- タイトルのアニメデモ ---------- */
+var demoCv = document.getElementById('demoCv');
+var dctx = demoCv.getContext('2d');
+var demoCap = document.getElementById('demoCap');
+var demoT = 0, demoLast = 0;
+var DEMO_CAPS = ['仲間たちに囲まれている…','あっ！ 1人が点滅した！ 裏切り者だ！','照準が合った！ 撃つ！','吹っ飛んだ！ 白い仲間を撃つと即終了'];
+function demoLoop(ts){
+  if(titleOverlay.style.display === 'none'){ requestAnimationFrame(demoLoop); return; }
+  var dt = Math.min(0.05, (ts-demoLast)/1000 || 0.016); demoLast = ts;
+  demoT = (demoT + dt) % 8.4;
+  var w = 320, h = 230, cx = w/2, cy = h/2, cr = 92;
+  dctx.clearRect(0,0,w,h);
+  dctx.fillStyle = '#455a64'; dctx.beginPath(); dctx.arc(cx,cy,cr,0,TAU); dctx.fill();
+  dctx.strokeStyle = '#90a4ae'; dctx.lineWidth=3; dctx.beginPath(); dctx.arc(cx,cy,cr,0,TAU); dctx.stroke();
+  var scene = Math.floor(demoT / 2.1); // 0..3
+  demoCap.textContent = DEMO_CAPS[scene];
+  var tA = -Math.PI/2 + 1*(TAU/8);
+  // 照準デモ: チャンバラ式。プレイヤーが小さく動くと照準点が遅れて振れる
+  if(!demoLoop.aimPt) demoLoop.aimPt = { x:cx+14, y:cy, ox:cx+14, oy:cy };
+  var dap = demoLoop.aimPt;
+  var dpx = cx, dpy = cy;
+  if(scene<=1){ dpx = cx + Math.cos(demoT*2.4)*13; dpy = cy + Math.sin(demoT*2.4)*10; }
+  var dvx = (dap.x-dap.ox)*0.90, dvy = (dap.y-dap.oy)*0.90;
+  dap.ox = dap.x; dap.oy = dap.y; dap.x += dvx; dap.y += dvy;
+  var ddx = dap.x-dpx, ddy = dap.y-dpy, dd = Math.hypot(ddx,ddy)||1;
+  dap.x = dpx + ddx/dd*14; dap.y = dpy + ddy/dd*14;
+  var scopeA = Math.atan2(dap.y-dpy, dap.x-dpx);
+  if(scene>=2) scopeA = tA;
+  var ex = dpx + Math.cos(scopeA)*(cr), ey = dpy + Math.sin(scopeA)*(cr);
+  dctx.strokeStyle = scene>=2 ? '#ffd54f' : 'rgba(255,255,255,.5)'; dctx.lineWidth=2;
+  dctx.beginPath(); dctx.moveTo(dpx,dpy); dctx.lineTo(ex,ey); dctx.stroke();
+  dctx.beginPath(); dctx.arc(ex,ey, scene>=2?13:20, 0, TAU); dctx.stroke();
+  if(scene<=1){ dctx.fillStyle='#42a5f5'; dctx.beginPath(); dctx.arc(dap.x, dap.y, 4, 0, TAU); dctx.fill(); }
+  // 人たち
+  for(var i=0;i<8;i++){
+    var a = -Math.PI/2 + i*(TAU/8);
+    var x = cx + Math.cos(a)*(cr), y = cy + Math.sin(a)*(cr);
+    var shirt = '#ffffff';
+    if(i===1){
+      if(scene===1 && Math.floor(demoT*7)%2===0) shirt = '#111111';
+      if(scene>=2) shirt = '#111111';
+      if(scene===3){
+        var lt = (demoT - 6.3)/2.1;
+        x += lt*130; y -= lt*60;
+        dctx.save(); dctx.translate(x,y); dctx.rotate(lt*7);
+        dctx.fillStyle = shirt; dctx.beginPath(); dctx.arc(0,6,16,0,TAU); dctx.fill();
+        dctx.fillStyle = '#b0bec5'; dctx.beginPath(); dctx.arc(0,-9,10,0,TAU); dctx.fill();
+        dctx.restore();
+        continue;
+      }
+    }
+    dctx.fillStyle = shirt; dctx.beginPath(); dctx.arc(x, y+6, 16, 0, TAU); dctx.fill();
+    dctx.fillStyle = '#ffccbc'; dctx.beginPath(); dctx.arc(x, y-9, 10, 0, TAU); dctx.fill();
+    if(i===1 && scene===1){ dctx.fillStyle='#ff5252'; dctx.font='900 16px sans-serif'; dctx.textAlign='center'; dctx.fillText('!', x, y-28); }
+  }
+  // プレイヤー
+  dctx.fillStyle = '#1e88e5'; dctx.beginPath(); dctx.arc(dpx, dpy+6, 15, 0, TAU); dctx.fill();
+  dctx.fillStyle = '#ffccbc'; dctx.beginPath(); dctx.arc(dpx, dpy-8, 9, 0, TAU); dctx.fill();
+  if(scene===2){
+    // 発砲ゲージのデモ: 裏切り者の周りの輪がたまっていく
+    var gx = cx + Math.cos(tA)*(cr), gy = cy + Math.sin(tA)*(cr);
+    var gp = (demoT - 4.2)/2.1;
+    dctx.lineWidth = 4; dctx.strokeStyle = 'rgba(255,255,255,.3)';
+    dctx.beginPath(); dctx.arc(gx, gy, 24, 0, TAU); dctx.stroke();
+    dctx.strokeStyle = gp < 0.6 ? '#ffd54f' : '#ff5252';
+    dctx.beginPath(); dctx.arc(gx, gy, 24, -Math.PI/2, -Math.PI/2 + gp*TAU); dctx.stroke();
+    dctx.fillStyle = '#ffd54f'; dctx.font='900 17px sans-serif'; dctx.textAlign='center';
+    dctx.fillText('バン！', cx + Math.cos(tA)*(cr-62), cy + Math.sin(tA)*(cr-62));
+  }
+  if(scene===3){
+    dctx.fillStyle = '#ffd54f'; dctx.font='900 15px sans-serif'; dctx.textAlign='center';
+    dctx.fillText('倒した！ +1', cx, 24);
+  }
+  requestAnimationFrame(demoLoop);
+}
+
+/* ---------- 開始/リトライ (初期化はボタンのイベント登録の後で try/catch) ---------- */
+var adminOverlay = document.getElementById('adminOverlay');
+function beginGame(practice, mode){
+  // mode: 'auto' (イージー) / 'manual' (ハード)。練習はオートつき
+  lastMode = mode;
+  autoFire = (mode === 'auto');
+  titleOverlay.style.display='none';
+  adminOverlay.style.display='none';
+  resultOverlay.style.display='none';
+  shootBtn.style.display = (mode === 'manual') ? 'block' : 'none'; // 撃つボタンはマニュアルの時だけ (オート・練習は無し)
+  try{
+    resize(); newGame(practice);
+    beep(660,0.08,'square',0.08);
+  }catch(e){
+    var el = document.getElementById('errBox');
+    if(el){ el.style.display='block'; el.textContent='準備に失敗しました: '+e.message; }
+    titleOverlay.style.display='flex';
+  }
+}
+document.getElementById('startAutoBtn').addEventListener('click', function(){ beginGame(false, 'auto'); });
+document.getElementById('startManualBtn').addEventListener('click', function(){ beginGame(false, 'manual'); });
+document.getElementById('practiceBtn').addEventListener('click', function(){ beginGame(true, 'auto'); });
+document.getElementById('adminBtn').addEventListener('click', function(){ adminOverlay.style.display='flex'; });
+document.getElementById('adminBackBtn').addEventListener('click', function(){ adminOverlay.style.display='none'; });
+document.getElementById('exitBtn').addEventListener('click', function(){
+  if(game) game.running = false;
+  shootBtn.style.display='none';
+  document.getElementById('exitBtn').style.display='none';
+  resultOverlay.style.display='none';
+  titleOverlay.style.display='flex';
+});
+document.getElementById('ctrlSlider').addEventListener('input', function(){ setCtrl(parseInt(this.value,10)); });
+document.getElementById('flashSlider').addEventListener('input', function(){ setFlash(parseFloat(this.value)); });
+
+document.getElementById('retryBtn').addEventListener('click', function(){
+  resultOverlay.style.display='none';
+  shootBtn.style.display = (lastMode === 'manual') ? 'block' : 'none';
+  autoFire = (lastMode === 'auto');
+  try{ newGame(false); }catch(e){ /* 次の開始で再試行 */ }
+});
+document.getElementById('toTitleBtn').addEventListener('click', function(){
+  resultOverlay.style.display='none';
+  shootBtn.style.display='none';
+  titleOverlay.style.display='flex';
+});
+
+// ページ全体のスクロール止め (カード内のスクロールは除外)
+document.addEventListener('touchmove', function(e){
+  if(e.target.closest && e.target.closest('.cardBody')) return;
+  e.preventDefault();
+}, { passive:false });
+
+try{
+  resize(); makeSlots();
+  game = { running:false, over:false, practice:false, paused:false, px:CX, py:CY, scope:0, focus:0, aim:{x:CX+30,y:CY,ox:CX+30,oy:CY}, score:0, hearts:3, inv:0, autoCd:0, lockT:0, muzzle:null, emuzzles:[], fxs:[], spawnT:1, bullets:[], ebullets:[], flyers:[], popups:[], hitStop:0, shake:0, time:0 };
+  requestAnimationFrame(loop);
+  requestAnimationFrame(demoLoop);
+}catch(e){
+  var el2 = document.getElementById('errBox');
+  if(el2){ el2.style.display='block'; el2.textContent='準備に失敗しました: '+e.message; }
+}
+})();
+</script>
+</body>
+</html>

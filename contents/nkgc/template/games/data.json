@@ -1,5 +1,6 @@
 {
 	"data":[
+		{"id": "spy", "title": "スパイ"},
 		{"id": "pillow", "title": "枕投げ"},
 		{"id": "chanbara", "title": "チャンバラ"},
 		{"id": "yopparai", "title": "酔っ払い"},
