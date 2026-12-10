@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>スパイ v23</title>
+<title>スパイ v24</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { width:100%; height:100%; overflow:hidden; background:#171a21; font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif; }
@@ -56,7 +56,7 @@
 <div id="stage">
   <canvas id="cv"></canvas>
   <div id="hud">
-    <div class="box"><span id="scoreLabel">倒した裏切り者</span> <span id="scoreVal">0</span>人<br>同時発生 最大<span id="capVal">1</span>人<br><span id="modeVal"></span><br><span class="ver">スパイ v23</span></div>
+    <div class="box"><span id="scoreLabel">倒した裏切り者</span> <span id="scoreVal">0</span>人<br>同時発生 最大<span id="capVal">1</span>人<br><span id="modeVal"></span><br><span class="ver">スパイ v24</span></div>
     <div class="box" id="heartBox">❤️❤️❤️</div>
   </div>
   <div id="warn">⚠ 裏切り者がいる！</div>
@@ -67,7 +67,7 @@
     <div class="card">
       <div class="cardBody">
         <h1>🕵️ スパイ</h1>
-        <div class="sub">スパイ v23 ／ 核だけモック</div>
+        <div class="sub">スパイ v24 ／ 核だけモック</div>
         <canvas id="demoCv" width="320" height="230"></canvas>
         <div id="demoCap">仲間たちに囲まれている…</div>
         <div id="errBox" style="display:none;color:#c62828;font-size:13px;margin-top:8px;"></div>
@@ -92,9 +92,19 @@
             チャンバラと同じスライダー
           </div>
           <div style="background:#fce4ec;border:2px solid #f48fb1;border-radius:10px;padding:8px 10px;margin:6px 0;">
-            ✨ <b>点滅の時間：<span id="flashVal">1.6</span>秒</b>（点滅してから黒くなるまで。この間にも撃てます）<br>
-            <input type="range" id="flashSlider" min="0.3" max="3.0" step="0.1" value="1.6" style="width:100%;">
+            ✨ <b>点滅の時間：<span id="flashVal">1.0</span>秒</b>（点滅してから黒くなるまで。この間にも撃てます）<br>
+            <input type="range" id="flashSlider" min="0.3" max="3.0" step="0.1" value="1.0" style="width:100%;">
             （次に出る裏切り者から効きます）
+          </div>
+          <div style="background:#e8f5e9;border:2px solid #81c784;border-radius:10px;padding:8px 10px;margin:6px 0;">
+            👥 <b>敵の人数：<span id="enemyVal">8</span>人</b>（円の周りに並ぶ人数）<br>
+            <input type="range" id="enemySlider" min="8" max="15" step="1" value="8" style="width:100%;">
+            （次のゲームから効きます）
+          </div>
+          <div style="background:#fff3e0;border:2px solid #ffb74d;border-radius:10px;padding:8px 10px;margin:6px 0;">
+            🚨 <b>最大同時発生数：<span id="simVal">3</span>人</b><br>
+            <input type="range" id="simSlider" min="2" max="5" step="1" value="3" style="width:100%;">
+            解放は 1人 → 5人倒すと2人 → 20人で3人 → 50人で4人 → 100人で5人（設定した最大まで）
           </div>
           ・オート（イージー）：照準が合うと自動で撃つ。弾は仲間をすり抜ける<br>
           ・マニュアル（ハード）：自分で撃つ。弾が仲間に当たると即終了
@@ -197,13 +207,25 @@ function setCtrl(v){
   if(c1) c1.textContent = v;
 }
 var LOCK_NEED = 0.35; // オートのタメが満ちるまでの時間 (照準が裏切り者の近くにある間たまる)
-var FLASH_T = 1.6; // 点滅の時間 (点滅してから黒くなるまで)。スライダーで調整可、次に出る裏切り者から効く
+var FLASH_T = 1.0; // 点滅の時間 (点滅してから黒くなるまで)。スライダーで調整可、次に出る裏切り者から効く
 function setFlash(v){
   FLASH_T = Math.round(v*10)/10;
   var s1 = document.getElementById('flashSlider');
   if(s1) s1.value = FLASH_T;
   var c1 = document.getElementById('flashVal');
   if(c1) c1.textContent = FLASH_T.toFixed(1);
+}
+var MAX_SIM = 3; // 最大同時発生数 (管理ページで 2〜5、デフォルト3)
+function setEnemyCount(v){
+  SLOT_N = v|0;
+  var s = document.getElementById('enemySlider'); if(s) s.value = SLOT_N;
+  var c = document.getElementById('enemyVal'); if(c) c.textContent = SLOT_N;
+  makeSlots(); // 円周上の配置を作り直す (管理ページはタイトルからだけ開くので安全)
+}
+function setMaxSim(v){
+  MAX_SIM = v|0;
+  var s = document.getElementById('simSlider'); if(s) s.value = MAX_SIM;
+  var c = document.getElementById('simVal'); if(c) c.textContent = MAX_SIM;
 }
 var CHARGE_ANG = 0.35; // この角度 (約20°) 以内に入るとタメがたまり始める
 var autoFire = true; // このゲームがオート (イージー) かマニュアル (ハード) か。タイトルの開始ボタンで決まる
@@ -286,10 +308,13 @@ function nextInterval(){
 }
 
 function traitorCap(){
-  // 同時に出る裏切り者の上限 (本人の指定): 5人倒すまで1人 / 以後2人 / 20人で3人
-  if(game.score >= 20) return 3;
-  if(game.score >= 5) return 2;
-  return 1;
+  // 同時に出る裏切り者の上限: 解放 1人 → 5人倒すと2人 → 20人で3人 → 50人で4人 → 100人で5人 (4,5の節目は助手の調整)、管理の最大同時発生数で頭打ち
+  var c = 1;
+  if(game.score >= 5) c = 2;
+  if(game.score >= 20) c = 3;
+  if(game.score >= 50) c = 4;
+  if(game.score >= 100) c = 5;
+  return Math.min(c, MAX_SIM);
 }
 function activeTraitors(){
   var n = 0;
@@ -529,7 +554,7 @@ function update(dt){
       if(sl.enter < 1) continue; // 補充で入ってくる途中は当たり判定なし (画面外で誤射扱いにしない)
       if(Math.hypot(b.x-sl.x, b.y-sl.y) < 25){
         if(b.auto && !game.practice && sl.st==='ally') continue; // オート弾は仲間をすり抜ける (練習の人形は対象なので当たる)
-        if(!game.practice && sl.st==='hit') continue; // エフェクト中の裏切り者は通り抜ける (二重ヒットにしない)
+        if(!game.practice && sl.st==='hit'){ hit = true; break; } // エフェクト中の裏切り者に当たったら弾はそこで止まる (通り抜けて反対側の仲間を誤射しない)
         hit = true;
         if(game.practice){
           practiceHit(si, b);
@@ -950,6 +975,8 @@ document.getElementById('exitBtn').addEventListener('click', function(){
 });
 document.getElementById('ctrlSlider').addEventListener('input', function(){ setCtrl(parseInt(this.value,10)); });
 document.getElementById('flashSlider').addEventListener('input', function(){ setFlash(parseFloat(this.value)); });
+document.getElementById('enemySlider').addEventListener('input', function(){ setEnemyCount(parseInt(this.value,10)); });
+document.getElementById('simSlider').addEventListener('input', function(){ setMaxSim(parseInt(this.value,10)); });
 
 document.getElementById('retryBtn').addEventListener('click', function(){
   resultOverlay.style.display='none';
